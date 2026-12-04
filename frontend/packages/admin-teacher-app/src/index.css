@@ -1,0 +1,21 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply font-body text-ink bg-manila antialiased;
+}
+
+/* Chart colours. Categorical slots 1-4 are the validated reference palette
+   (validate_palette.js: CVD ΔE 9.1, normal-vision ΔE 22.9 on this surface; three
+   slots sit under 3:1 contrast, so charts always carry direct labels + a table view).
+   --viz-single is one dark hue for single-series magnitude bars. */
+:root {
+  --viz-single: #2f5d46;
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+  --viz-3: #1baf7a;
+  --viz-4: #eda100;
+}

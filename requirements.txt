@@ -1,0 +1,14 @@
+Django>=5.1,<5.2
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.3
+psycopg[binary]>=3.2
+django-filter>=24.3
+celery>=5.4
+redis>=5.0
+python-dotenv>=1.0
+drf-spectacular>=0.27
+gunicorn>=23.0
+django-cors-headers>=4.9
+reportlab>=4.2
+pypdf>=5.0  # used by the PDF tests to read back what was printed
+openpyxl>=3.1
