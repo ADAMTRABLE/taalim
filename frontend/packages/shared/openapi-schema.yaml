@@ -570,82 +570,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /api/v1/academics/class-subjects/bulk-assign/:
-    post:
-      operationId: academics_class_subjects_bulk_assign_create
-      description: Give subjects to classes for a year. Adds only what is missing;
-        nothing existing is removed. Safe to repeat.
-      tags:
-      - academics
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BulkClassSubjectRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BulkClassSubjectRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BulkClassSubjectRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/academics/class-subjects/bulk-remove/:
-    post:
-      operationId: academics_class_subjects_bulk_remove_create
-      description: Take subjects off classes for a year. Only the pairs named are
-        removed.
-      tags:
-      - academics
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BulkClassSubjectRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BulkClassSubjectRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BulkClassSubjectRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/academics/class-subjects/summary/:
-    get:
-      operationId: academics_class_subjects_summary_retrieve
-      description: 'Per class: how many subjects, and which; plus subjects nobody
-        takes and classes with none.'
-      parameters:
-      - in: query
-        name: academic_year
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - academics
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
   /api/v1/academics/streams/:
     get:
       operationId: academics_streams_list
@@ -1186,72 +1110,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /api/v1/academics/terms/{id}/close/:
-    post:
-      operationId: academics_terms_close_create
-      description: |-
-        Shared base: every viewset here needs the same
-        get_queryset()-not-class-attribute pattern (Phase 1 lesson — a
-        class-level `queryset =` bakes in an empty result at import time,
-        before any tenant context exists), the same perform_create, and
-        the same view/edit permission split (Part 3's granular
-        view/create/edit/approve/delete/export flags).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this term.
-        required: true
-      tags:
-      - academics
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Term'
-          description: ''
-  /api/v1/academics/terms/{id}/reopen/:
-    post:
-      operationId: academics_terms_reopen_create
-      description: |-
-        Shared base: every viewset here needs the same
-        get_queryset()-not-class-attribute pattern (Phase 1 lesson — a
-        class-level `queryset =` bakes in an empty result at import time,
-        before any tenant context exists), the same perform_create, and
-        the same view/edit permission split (Part 3's granular
-        view/create/edit/approve/delete/export flags).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this term.
-        required: true
-      tags:
-      - academics
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReopenTermRequestRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ReopenTermRequestRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ReopenTermRequestRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Term'
-          description: ''
   /api/v1/academics/terms/{id}/set-current/:
     post:
       operationId: academics_terms_set_current_create
@@ -1278,369 +1136,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Term'
-          description: ''
-  /api/v1/admin/audit-log/:
-    get:
-      operationId: admin_audit_log_retrieve
-      tags:
-      - admin
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/admin/audit-log/xlsx/:
-    get:
-      operationId: admin_audit_log_xlsx_retrieve
-      tags:
-      - admin
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: string
-                format: binary
-          description: ''
-  /api/v1/admin/custom-roles/:
-    post:
-      operationId: admin_custom_roles_create
-      tags:
-      - admin
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CustomRoleRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CustomRoleRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CustomRoleRequest'
-        required: true
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/admin/custom-roles/{id}/:
-    put:
-      operationId: admin_custom_roles_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - admin
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CustomRoleRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CustomRoleRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CustomRoleRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    delete:
-      operationId: admin_custom_roles_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - admin
-      responses:
-        '204':
-          description: No response body
-  /api/v1/admin/me/change-password/:
-    post:
-      operationId: admin_me_change_password_create
-      tags:
-      - admin
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ChangeOwnPasswordRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ChangeOwnPasswordRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ChangeOwnPasswordRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/admin/roles/:
-    get:
-      operationId: admin_roles_retrieve
-      tags:
-      - admin
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/admin/settings/:
-    get:
-      operationId: admin_settings_retrieve
-      tags:
-      - admin
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Settings'
-          description: ''
-    put:
-      operationId: admin_settings_update
-      tags:
-      - admin
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SettingsRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SettingsRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SettingsRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Settings'
-          description: ''
-  /api/v1/admin/users/:
-    get:
-      operationId: admin_users_retrieve
-      tags:
-      - admin
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/admin/users/{id}/:
-    patch:
-      operationId: admin_users_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - admin
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedUserUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedUserUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedUserUpdateRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/admin/users/{id}/reset-password/:
-    post:
-      operationId: admin_users_reset_password_create
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - admin
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/approvals/catalogue/:
-    get:
-      operationId: approvals_catalogue_retrieve
-      tags:
-      - approvals
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/approvals/policies/{key}/:
-    put:
-      operationId: approvals_policies_update
-      parameters:
-      - in: path
-        name: key
-        schema:
-          type: string
-        required: true
-      tags:
-      - approvals
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PolicyRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PolicyRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PolicyRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/approvals/requests/:
-    get:
-      operationId: approvals_requests_list
-      tags:
-      - approvals
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/approvals/requests/{id}/:
-    get:
-      operationId: approvals_request_detail
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - approvals
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/approvals/requests/{id}/cancel/:
-    post:
-      operationId: approvals_requests_cancel_create
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - approvals
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/approvals/requests/{id}/decide/:
-    post:
-      operationId: approvals_requests_decide_create
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - approvals
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DecideRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DecideRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/DecideRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
           description: ''
   /api/v1/assessments/:
     get:
@@ -1963,71 +1458,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/AssessmentScore'
           description: ''
-  /api/v1/assessments/{id}/submit/:
-    post:
-      operationId: assessments_submit_create
-      description: Hand in this mark sheet. Every pupil needs a mark, or to be marked
-        absent or excused.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this assessment.
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SheetActionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SheetActionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SheetActionRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Assessment'
-          description: ''
-  /api/v1/assessments/{id}/unsubmit/:
-    post:
-      operationId: assessments_unsubmit_create
-      description: Take a handed-in sheet back to correct it.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this assessment.
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SheetActionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SheetActionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SheetActionRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Assessment'
-          description: ''
   /api/v1/assessments/analysis/:
     get:
       operationId: assessments_analysis_retrieve
@@ -2178,67 +1608,6 @@ paths:
             schema:
               $ref: '#/components/schemas/PromotionDecisionRequest'
         required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/assessments/grading-presets/:
-    get:
-      operationId: assessments_grading_presets_retrieve
-      description: '`POST /assessments/grading-presets/` — give class levels their
-        own grading scale from a starter preset.'
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    post:
-      operationId: assessments_grading_presets_create
-      description: '`POST /assessments/grading-presets/` — give class levels their
-        own grading scale from a starter preset.'
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ApplyGradingPresetRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ApplyGradingPresetRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ApplyGradingPresetRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/assessments/my-scope/:
-    get:
-      operationId: assessments_my_scope_retrieve
-      description: |-
-        `GET /assessments/my-scope/` — which classes and subjects this person may enter marks for.
-
-        A subject teacher gets only the subjects assigned to them (basis "own"). A class teacher also gets every other
-        subject of their own class (basis "on_behalf": a reason is asked for each). Head teachers, administrators and the
-        Director of Studies are not restricted: `restricted` is false and they choose freely; each sheet then says how they
-        may enter on it (`entry_basis`).
-      tags:
-      - assessments
       responses:
         '200':
           content:
@@ -2429,75 +1798,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ResultPolicy'
-          description: ''
-  /api/v1/assessments/remark-requests/:
-    get:
-      operationId: assessments_remark_requests_retrieve
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    post:
-      operationId: assessments_remark_requests_create
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RemarkRequestCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RemarkRequestCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RemarkRequestCreateRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/assessments/remark-requests/{id}/decide/:
-    post:
-      operationId: assessments_remark_requests_decide_create
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RemarkDecisionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RemarkDecisionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RemarkDecisionRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
           description: ''
   /api/v1/assessments/remarks/:
     get:
@@ -2766,89 +2066,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/TermResult'
           description: ''
-  /api/v1/assessments/schemes/:
-    get:
-      operationId: assessments_schemes_retrieve
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    post:
-      operationId: assessments_schemes_create
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ResultSchemeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ResultSchemeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ResultSchemeRequest'
-        required: true
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/assessments/schemes/{id}/:
-    put:
-      operationId: assessments_schemes_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ResultSchemeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ResultSchemeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ResultSchemeRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    delete:
-      operationId: assessments_schemes_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - assessments
-      responses:
-        '204':
-          description: No response body
   /api/v1/assessments/sessions/:
     get:
       operationId: assessments_sessions_list
@@ -3052,41 +2269,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExamSession'
           description: ''
-  /api/v1/assessments/sessions/{id}/generate-papers/:
-    post:
-      operationId: assessments_sessions_generate_papers_create
-      description: Create one paper per subject for each chosen class level, so teachers
-        do not create exam papers one by one.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this exam session.
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GeneratePapersRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/GeneratePapersRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GeneratePapersRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
   /api/v1/assessments/sessions/{id}/moderation/:
     get:
       operationId: assessments_sessions_moderation_retrieve
@@ -3099,189 +2281,6 @@ paths:
           format: uuid
         description: A UUID string identifying this exam session.
         required: true
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/assessments/sessions/{id}/readiness/:
-    get:
-      operationId: assessments_sessions_readiness_retrieve
-      description: Which mark sheets of this exam event are handed in, and which are
-        still waiting.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this exam session.
-        required: true
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/assessments/set-types/:
-    get:
-      operationId: assessments_set_types_list
-      description: Anyone who can see assessments may read the setup; changing it
-        needs academics_structure.edit (director of studies, administrator).
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ExamSetType'
-          description: ''
-    post:
-      operationId: assessments_set_types_create
-      description: Anyone who can see assessments may read the setup; changing it
-        needs academics_structure.edit (director of studies, administrator).
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExamSetTypeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExamSetTypeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ExamSetTypeRequest'
-        required: true
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExamSetType'
-          description: ''
-  /api/v1/assessments/set-types/{id}/:
-    get:
-      operationId: assessments_set_types_retrieve
-      description: Anyone who can see assessments may read the setup; changing it
-        needs academics_structure.edit (director of studies, administrator).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this exam set type.
-        required: true
-      tags:
-      - assessments
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExamSetType'
-          description: ''
-    put:
-      operationId: assessments_set_types_update
-      description: Anyone who can see assessments may read the setup; changing it
-        needs academics_structure.edit (director of studies, administrator).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this exam set type.
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ExamSetTypeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExamSetTypeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ExamSetTypeRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExamSetType'
-          description: ''
-    patch:
-      operationId: assessments_set_types_partial_update
-      description: Anyone who can see assessments may read the setup; changing it
-        needs academics_structure.edit (director of studies, administrator).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this exam set type.
-        required: true
-      tags:
-      - assessments
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedExamSetTypeRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedExamSetTypeRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedExamSetTypeRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExamSetType'
-          description: ''
-    delete:
-      operationId: assessments_set_types_destroy
-      description: Anyone who can see assessments may read the setup; changing it
-        needs academics_structure.edit (director of studies, administrator).
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this exam set type.
-        required: true
-      tags:
-      - assessments
-      responses:
-        '204':
-          description: No response body
-  /api/v1/assessments/setup-status/:
-    get:
-      operationId: assessments_setup_status_retrieve
-      description: '`GET /assessments/setup-status/` — where the school stands on
-        components, result scheme and grading per class level.'
       tags:
       - assessments
       responses:
@@ -5704,53 +4703,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/TemporaryPassword'
           description: ''
-  /api/v1/guardians/feedback/:
-    get:
-      operationId: parent_feedback_inbox
-      description: Staff inbox of parent comments; each role sees only the topics
-        it handles.
-      tags:
-      - guardians
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/guardians/feedback/{id}/reply/:
-    post:
-      operationId: parent_feedback_reply
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - guardians
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FeedbackReplyRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/FeedbackReplyRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/FeedbackReplyRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
   /api/v1/guardians/pupil-links/:
     get:
       operationId: guardians_pupil_links_list
@@ -6606,59 +5558,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ChildDetail'
           description: ''
-  /api/v1/parent/children/{pupil_id}/feedback/:
-    get:
-      operationId: parent_child_feedback_list
-      description: A parent's comments about one of their own children, and any replies.
-      parameters:
-      - in: path
-        name: pupil_id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - parent
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    post:
-      operationId: parent_child_feedback_send
-      description: A parent's comments about one of their own children, and any replies.
-      parameters:
-      - in: path
-        name: pupil_id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - parent
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ChildFeedbackRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ChildFeedbackRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ChildFeedbackRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
   /api/v1/parent/children/{pupil_id}/homework/:
     get:
       operationId: parent_child_homework
@@ -7138,234 +6037,6 @@ paths:
       responses:
         '200':
           description: No response body
-  /api/v1/platform/approvals/schools/{school_id}/switches/:
-    get:
-      operationId: platform_approvals_schools_switches_retrieve
-      parameters:
-      - in: path
-        name: school_id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - platform
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    put:
-      operationId: platform_approvals_schools_switches_update
-      parameters:
-      - in: path
-        name: school_id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SwitchRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SwitchRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SwitchRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/platform/permissions/:
-    get:
-      operationId: platform_permissions_retrieve
-      tags:
-      - platform
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/platform/roles/:
-    get:
-      operationId: platform_roles_retrieve
-      tags:
-      - platform
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    post:
-      operationId: platform_roles_create
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PlatformRoleRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PlatformRoleRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PlatformRoleRequest'
-        required: true
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/platform/roles/{id}/:
-    put:
-      operationId: platform_roles_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PlatformRoleRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PlatformRoleRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PlatformRoleRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    delete:
-      operationId: platform_roles_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - platform
-      responses:
-        '204':
-          description: No response body
-  /api/v1/platform/roles/builtin/{role}/:
-    get:
-      operationId: platform_roles_builtin_retrieve
-      parameters:
-      - in: path
-        name: role
-        schema:
-          type: string
-        required: true
-      tags:
-      - platform
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-    put:
-      operationId: platform_roles_builtin_update
-      parameters:
-      - in: path
-        name: role
-        schema:
-          type: string
-        required: true
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RoleOverrideRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoleOverrideRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoleOverrideRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
-  /api/v1/platform/schools/{school_id}/open/:
-    post:
-      operationId: platform_open_school
-      description: '`POST /platform/schools/<id>/open/` — enter one school as the
-        platform administrator (see svc.open_school).'
-      parameters:
-      - in: path
-        name: school_id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - platform
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OpenSchoolRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/OpenSchoolRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/OpenSchoolRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
   /api/v1/pupils/:
     get:
       operationId: pupils_list
@@ -7403,6 +6074,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7425,6 +6098,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7459,6 +6134,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7493,6 +6170,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7517,6 +6196,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7542,6 +6223,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7570,6 +6253,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7589,6 +6274,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7611,6 +6298,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7639,6 +6328,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7674,6 +6365,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this pupil.
         required: true
       tags:
       - pupils
@@ -7978,12 +6671,42 @@ paths:
       description: Read-only — enrollments are only ever created via admit/promote/transfer
         services, never direct POST.
       parameters:
+      - in: query
+        name: academic_year
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: class_level
+        schema:
+          type: string
+          format: uuid
       - name: cursor
         required: false
         in: query
         description: The pagination cursor value.
         schema:
           type: string
+      - in: query
+        name: pupil
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - closed
+        description: |-
+          * `active` - Active
+          * `closed` - Closed
+      - in: query
+        name: stream
+        schema:
+          type: string
+          format: uuid
       tags:
       - pupils
       responses:
@@ -8003,6 +6726,8 @@ paths:
         name: id
         schema:
           type: string
+          format: uuid
+        description: A UUID string identifying this enrollment.
         required: true
       tags:
       - pupils
@@ -8561,11 +7286,13 @@ paths:
     get:
       operationId: schools_list
       description: |-
-        Platform-admin-only provisioning surface (Phase 1 Definition of
-        Done: "a school can be provisioned and an admin can log in").
-        `School` rows are not tenant-scoped by definition (it IS the
-        tenant) so this view manually restricts the queryset instead of
-        relying on TenantScopedManager.
+        The schools list. For a Platform Super Administrator this is the home screen: every school on the
+        platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+        Every school is its own independent tenant — this view is the only place the platform administrator sees
+        them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+
+        Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+        the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
       parameters:
       - name: cursor
         required: false
@@ -8573,6 +7300,16 @@ paths:
         description: The pagination cursor value.
         schema:
           type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of a school's name or code.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: active, suspended or archived.
       tags:
       - schools
       responses:
@@ -8584,38 +7321,46 @@ paths:
           description: ''
     post:
       operationId: schools_create
-      description: Provision a school and, when `admin` is given, its first School
-        Administrator, in one step.
+      description: |-
+        The schools list. For a Platform Super Administrator this is the home screen: every school on the
+        platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+        Every school is its own independent tenant — this view is the only place the platform administrator sees
+        them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+
+        Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+        the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
       tags:
       - schools
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SchoolRequest'
+              $ref: '#/components/schemas/SchoolProvisionRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/SchoolRequest'
+              $ref: '#/components/schemas/SchoolProvisionRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/SchoolRequest'
+              $ref: '#/components/schemas/SchoolProvisionRequest'
         required: true
       responses:
         '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/School'
+                $ref: '#/components/schemas/SchoolProvision'
           description: ''
   /api/v1/schools/{id}/:
     get:
       operationId: schools_retrieve
       description: |-
-        Platform-admin-only provisioning surface (Phase 1 Definition of
-        Done: "a school can be provisioned and an admin can log in").
-        `School` rows are not tenant-scoped by definition (it IS the
-        tenant) so this view manually restricts the queryset instead of
-        relying on TenantScopedManager.
+        The schools list. For a Platform Super Administrator this is the home screen: every school on the
+        platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+        Every school is its own independent tenant — this view is the only place the platform administrator sees
+        them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+
+        Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+        the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
       parameters:
       - in: path
         name: id
@@ -8624,6 +7369,96 @@ paths:
         required: true
       tags:
       - schools
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/School'
+          description: ''
+    patch:
+      operationId: schools_partial_update
+      description: |-
+        The schools list. For a Platform Super Administrator this is the home screen: every school on the
+        platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+        Every school is its own independent tenant — this view is the only place the platform administrator sees
+        them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+
+        Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+        the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - schools
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSchoolRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSchoolRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSchoolRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/School'
+          description: ''
+  /api/v1/schools/{id}/enter/:
+    post:
+      operationId: schools_enter_create
+      description: |-
+        Opens this school for the platform administrator. Returns a token pair that works like the school
+        administrator's own sign-in, but only for this one school — set up its academic years, classes, staff
+        and so on from the normal screens. The platform token is untouched, so the app can go back to the list.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - schools
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchoolSession'
+          description: ''
+  /api/v1/schools/{id}/set-status/:
+    post:
+      operationId: schools_set_status_create
+      description: Suspend, reactivate or archive a school. Takes effect on the school's
+        very next request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - schools
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchoolStatusRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SchoolStatusRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SchoolStatusRequest'
+        required: true
       responses:
         '200':
           content:
@@ -9118,11 +7953,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/FeatureToggles'
           description: ''
-  /api/v1/schools/me/setup-status/:
+  /api/v1/schools/platform-overview/:
     get:
-      operationId: school_setup_status
-      description: '`GET /schools/me/setup-status/` — what the school still has to
-        set up (warnings shown until done).'
+      operationId: schools_platform_overview_retrieve
+      description: Headline numbers across the whole platform, and one row of counts
+        per school.
       tags:
       - schools
       responses:
@@ -9130,8 +7965,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: {}
+                $ref: '#/components/schemas/SchoolOverview'
           description: ''
   /api/v1/staff/:
     get:
@@ -9546,11 +8380,6 @@ paths:
     get:
       operationId: timetable_list
       parameters:
-      - in: query
-        name: class_level
-        schema:
-          type: string
-          format: uuid
       - name: cursor
         required: false
         in: query
@@ -9710,149 +8539,6 @@ paths:
           type: string
           format: uuid
         description: A UUID string identifying this timetable slot.
-        required: true
-      tags:
-      - timetable
-      responses:
-        '204':
-          description: No response body
-  /api/v1/timetable/periods/:
-    get:
-      operationId: timetable_periods_list
-      parameters:
-      - in: query
-        name: class_level
-        schema:
-          type: string
-          format: uuid
-      - name: cursor
-        required: false
-        in: query
-        description: The pagination cursor value.
-        schema:
-          type: string
-      tags:
-      - timetable
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedPeriodList'
-          description: ''
-    post:
-      operationId: timetable_periods_create
-      tags:
-      - timetable
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PeriodRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PeriodRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PeriodRequest'
-        required: true
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Period'
-          description: ''
-  /api/v1/timetable/periods/{id}/:
-    get:
-      operationId: timetable_periods_retrieve
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this period.
-        required: true
-      tags:
-      - timetable
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Period'
-          description: ''
-    put:
-      operationId: timetable_periods_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this period.
-        required: true
-      tags:
-      - timetable
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PeriodRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PeriodRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PeriodRequest'
-        required: true
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Period'
-          description: ''
-    patch:
-      operationId: timetable_periods_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this period.
-        required: true
-      tags:
-      - timetable
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedPeriodRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedPeriodRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedPeriodRequest'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Period'
-          description: ''
-    delete:
-      operationId: timetable_periods_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        description: A UUID string identifying this period.
         required: true
       tags:
       - timetable
@@ -10341,7 +9027,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusDa1Enum'
+          - $ref: '#/components/schemas/AcademicYearStatusEnum'
           readOnly: true
       required:
       - end_date
@@ -10368,6 +9054,14 @@ components:
       - end_date
       - name
       - start_date
+    AcademicYearStatusEnum:
+      enum:
+      - open
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `closed` - Closed
     AccessGrant:
       type: object
       properties:
@@ -10663,11 +9357,6 @@ components:
         reason:
           type: string
           maxLength: 300
-        allow_incomplete:
-          type: boolean
-          default: false
-          description: Close even though mark sheets are not all submitted (needs
-            a reason).
       required:
       - to
     Announcement:
@@ -10787,23 +9476,6 @@ components:
       - credit_minor_units
       - outstanding_minor_units
       - pupil
-    ApplyGradingPresetRequest:
-      type: object
-      properties:
-        preset:
-          type: string
-          minLength: 1
-        class_levels:
-          type: array
-          items:
-            type: string
-            format: uuid
-        replace:
-          type: boolean
-          default: false
-      required:
-      - class_levels
-      - preset
     Assessment:
       type: object
       properties:
@@ -10836,8 +9508,9 @@ components:
           minimum: 0
         weight_percent:
           type: integer
-          maximum: 1000
+          maximum: 32767
           minimum: 0
+          description: This assessment's weight toward the final term mark
         date:
           type: string
           format: date
@@ -10859,28 +9532,16 @@ components:
         session_status:
           type: string
           readOnly: true
-        submitted_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        entry_basis:
-          type: string
-          nullable: true
-          readOnly: true
-          description: 'How this person may enter marks here: own, on_behalf (a reason
-            is needed) or admin.'
       required:
-      - entry_basis
       - id
       - max_score
       - name
       - session_name
       - session_status
       - subject
-      - submitted_at
       - term
       - type_name
+      - weight_percent
     AssessmentRequest:
       type: object
       properties:
@@ -10910,8 +9571,9 @@ components:
           minimum: 0
         weight_percent:
           type: integer
-          maximum: 1000
+          maximum: 32767
           minimum: 0
+          description: This assessment's weight toward the final term mark
         date:
           type: string
           format: date
@@ -10929,6 +9591,7 @@ components:
       - name
       - subject
       - term
+      - weight_percent
     AssessmentScore:
       type: object
       properties:
@@ -11167,36 +9830,6 @@ components:
       - report_left_label
       - report_right_label
       - updated_at
-    BulkClassSubjectRequest:
-      type: object
-      description: Subjects x classes for one academic year. Either list them, or
-        say "all" (so new classes and subjects are included).
-      properties:
-        academic_year:
-          type: string
-          format: uuid
-        subjects:
-          type: array
-          items:
-            type: string
-            format: uuid
-        class_levels:
-          type: array
-          items:
-            type: string
-            format: uuid
-        all_subjects:
-          type: boolean
-          default: false
-        all_class_levels:
-          type: boolean
-          default: false
-        dry_run:
-          type: boolean
-          default: false
-          description: Only count what would change; save nothing.
-      required:
-      - academic_year
     BulkMarkAttendanceRequest:
       type: object
       properties:
@@ -11462,18 +10095,6 @@ components:
       description: |-
         * `continuous` - Continuous assessment
         * `exam` - Exam
-    ChangeOwnPasswordRequest:
-      type: object
-      properties:
-        old_password:
-          type: string
-          minLength: 1
-        new_password:
-          type: string
-          minLength: 1
-      required:
-      - new_password
-      - old_password
     ChangePasswordRequest:
       type: object
       properties:
@@ -11548,18 +10169,6 @@ components:
       - results
       - status
       - timetable
-    ChildFeedbackRequest:
-      type: object
-      properties:
-        topic:
-          type: string
-          minLength: 1
-        message:
-          type: string
-          minLength: 1
-      required:
-      - message
-      - topic
     ChildSummary:
       type: object
       properties:
@@ -12019,7 +10628,6 @@ components:
       - school_admin
       - head_teacher
       - deputy_head_teacher
-      - director_of_studies
       - teacher
       - class_teacher
       - bursar
@@ -12035,7 +10643,6 @@ components:
         * `school_admin` - School Administrator
         * `head_teacher` - Head Teacher
         * `deputy_head_teacher` - Deputy Head Teacher
-        * `director_of_studies` - Director of Studies
         * `teacher` - Teacher
         * `class_teacher` - Class Teacher
         * `bursar` - Bursar / Finance Officer
@@ -12053,21 +10660,6 @@ components:
       description: |-
         * `thematic` - Thematic
         * `subject_based` - Subject-based
-    CustomRoleRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-        permissions:
-          type: array
-          items:
-            type: string
-            minLength: 1
-      required:
-      - name
-      - permissions
     DailyAttendance:
       type: object
       properties:
@@ -12129,24 +10721,16 @@ components:
         * `3` - Wednesday
         * `4` - Thursday
         * `5` - Friday
-    DecideDecisionEnum:
+    DecisionEnum:
       enum:
-      - approve
-      - reject
+      - promote
+      - repeat
+      - conditional
       type: string
       description: |-
-        * `approve` - approve
-        * `reject` - reject
-    DecideRequest:
-      type: object
-      properties:
-        decision:
-          $ref: '#/components/schemas/DecideDecisionEnum'
-        note:
-          type: string
-          default: ''
-      required:
-      - decision
+        * `promote` - Promoted
+        * `repeat` - To repeat the class
+        * `conditional` - Promoted on trial
     DefaultCommunicationChannelEnum:
       enum:
       - sms
@@ -12469,16 +11053,6 @@ components:
         name:
           type: string
           maxLength: 100
-        set_type:
-          type: string
-          format: uuid
-          nullable: true
-        set_type_name:
-          type: string
-          readOnly: true
-        set_type_kind:
-          type: string
-          readOnly: true
         status:
           allOf:
           - $ref: '#/components/schemas/StatusDb0Enum'
@@ -12495,8 +11069,6 @@ components:
       - assessment_count
       - id
       - name
-      - set_type_kind
-      - set_type_name
       - status
       - status_changed_at
       - term
@@ -12510,59 +11082,9 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-        set_type:
-          type: string
-          format: uuid
-          nullable: true
       required:
       - name
       - term
-    ExamSetType:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        name:
-          type: string
-          maxLength: 60
-        kind:
-          $ref: '#/components/schemas/ExamSetTypeKindEnum'
-        sequence:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        is_active:
-          type: boolean
-      required:
-      - id
-      - name
-    ExamSetTypeKindEnum:
-      enum:
-      - exam
-      - continuous
-      type: string
-      description: |-
-        * `exam` - Exam set
-        * `continuous` - Continuous assessment
-    ExamSetTypeRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 60
-        kind:
-          $ref: '#/components/schemas/ExamSetTypeKindEnum'
-        sequence:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        is_active:
-          type: boolean
-      required:
-      - name
     FeatureToggles:
       type: object
       description: The optional modules a School Admin can switch on or off. All default
@@ -12708,14 +11230,6 @@ components:
       description: |-
         * `draft` - Draft
         * `published` - Published
-    FeedbackReplyRequest:
-      type: object
-      properties:
-        reply:
-          type: string
-          minLength: 1
-      required:
-      - reply
     FeesBlock:
       type: object
       properties:
@@ -12736,43 +11250,6 @@ components:
       - credit
       - invoices
       - payments
-    FirstSchoolAdmin:
-      type: object
-      description: The first School Administrator created together with a new school
-        (platform administrator only).
-      properties:
-        username_or_phone:
-          type: string
-          maxLength: 32
-        email:
-          oneOf:
-          - type: string
-            format: email
-          - type: string
-            maxLength: 0
-      required:
-      - username_or_phone
-    FirstSchoolAdminRequest:
-      type: object
-      description: The first School Administrator created together with a new school
-        (platform administrator only).
-      properties:
-        username_or_phone:
-          type: string
-          minLength: 1
-          maxLength: 32
-        password:
-          type: string
-          writeOnly: true
-          description: Leave empty to have one generated; it is shown once.
-        email:
-          oneOf:
-          - type: string
-            format: email
-          - type: string
-            maxLength: 0
-      required:
-      - username_or_phone
     ForgotPasswordRequest:
       type: object
       properties:
@@ -12795,26 +11272,6 @@ components:
       description: |-
         * `F` - Female
         * `M` - Male
-    GeneratePapersRequest:
-      type: object
-      properties:
-        class_levels:
-          type: array
-          items:
-            type: string
-            format: uuid
-        subjects:
-          type: array
-          items:
-            type: string
-            format: uuid
-        max_score:
-          type: integer
-          maximum: 1000
-          minimum: 1
-          default: 100
-      required:
-      - class_levels
     GradingBand:
       type: object
       properties:
@@ -13819,14 +12276,6 @@ components:
         * `cash` - Cash
         * `bank` - Bank
         * `mobile_money` - Mobile Money
-    MissingRuleEnum:
-      enum:
-      - rescale
-      - zero
-      type: string
-      description: |-
-        * `rescale` - Ignore a set that was not sat and rescale the rest
-        * `zero` - Count a set that was not sat as zero
     MoveApplicationRequest:
       type: object
       properties:
@@ -13940,12 +12389,6 @@ components:
       required:
       - applied
       - conflicts
-    OpenSchoolRequest:
-      type: object
-      properties:
-        reason:
-          type: string
-          maxLength: 250
     OutstandingFeeRow:
       type: object
       properties:
@@ -14502,25 +12945,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Payment'
-    PaginatedPeriodList:
-      type: object
-      required:
-      - results
-      properties:
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Period'
     PaginatedPupilAttendanceList:
       type: object
       required:
@@ -15058,8 +13482,9 @@ components:
           minimum: 0
         weight_percent:
           type: integer
-          maximum: 1000
+          maximum: 32767
           minimum: 0
+          description: This assessment's weight toward the final term mark
         date:
           type: string
           format: date
@@ -15239,25 +13664,6 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-        set_type:
-          type: string
-          format: uuid
-          nullable: true
-    PatchedExamSetTypeRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 60
-        kind:
-          $ref: '#/components/schemas/ExamSetTypeKindEnum'
-        sequence:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        is_active:
-          type: boolean
     PatchedFeatureTogglesRequest:
       type: object
       description: The optional modules a School Admin can switch on or off. All default
@@ -15424,30 +13830,6 @@ components:
         email:
           type: string
           maxLength: 254
-    PatchedPeriodRequest:
-      type: object
-      properties:
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
-          description: Leave empty for a period that applies to every class.
-        number:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        label:
-          type: string
-          maxLength: 40
-        start_time:
-          type: string
-          format: time
-        end_time:
-          type: string
-          format: time
-        is_break:
-          type: boolean
-          description: 'A break or lunch: nothing can be scheduled in it.'
     PatchedPupilProfileRequest:
       type: object
       description: 'Read: the whole bio sheet. Write (PATCH): any subset of the identity
@@ -15573,13 +13955,6 @@ components:
         annual_method:
           $ref: '#/components/schemas/AnnualMethodEnum'
         term_weights: {}
-        promotion_basis:
-          $ref: '#/components/schemas/PromotionBasisEnum'
-        promotion_set_type:
-          type: string
-          format: uuid
-          nullable: true
-          description: Used when the basis is one exam set in the last term
         promotion_min_average:
           type: string
           format: decimal
@@ -15594,6 +13969,47 @@ components:
           items:
             type: string
             format: uuid
+    PatchedSchoolRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        short_code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: ^[-a-zA-Z0-9_]+$
+        motto:
+          type: string
+          maxLength: 255
+        logo_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        registration_number:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+        phone:
+          type: string
+          maxLength: 32
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        subscription_tier:
+          type: string
+          minLength: 1
+          maxLength: 32
     PatchedSelfStaffRequest:
       type: object
       description: What a staff member may change about themselves.
@@ -15771,14 +14187,9 @@ components:
     PatchedTimetableSlotRequest:
       type: object
       properties:
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
         stream:
           type: string
           format: uuid
-          nullable: true
         subject:
           type: string
           format: uuid
@@ -15816,22 +14227,6 @@ components:
         vehicle_info:
           type: string
           maxLength: 200
-    PatchedUserUpdateRequest:
-      type: object
-      properties:
-        role:
-          type: string
-          minLength: 1
-        custom_role:
-          type: string
-          format: uuid
-          nullable: true
-        platform_role:
-          type: string
-          format: uuid
-          nullable: true
-        is_active:
-          type: boolean
     PayRequestRequest:
       type: object
       properties:
@@ -16040,67 +14435,6 @@ components:
       - paid_at
       - receipt_number
       - status
-    Period:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
-          description: Leave empty for a period that applies to every class.
-        number:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        label:
-          type: string
-          maxLength: 40
-        start_time:
-          type: string
-          format: time
-        end_time:
-          type: string
-          format: time
-        is_break:
-          type: boolean
-          description: 'A break or lunch: nothing can be scheduled in it.'
-      required:
-      - end_time
-      - id
-      - number
-      - start_time
-    PeriodRequest:
-      type: object
-      properties:
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
-          description: Leave empty for a period that applies to every class.
-        number:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        label:
-          type: string
-          maxLength: 40
-        start_time:
-          type: string
-          format: time
-        end_time:
-          type: string
-          format: time
-        is_break:
-          type: boolean
-          description: 'A break or lunch: nothing can be scheduled in it.'
-      required:
-      - end_time
-      - number
-      - start_time
     PermissionLevelEnum:
       enum:
       - full
@@ -16128,35 +14462,6 @@ components:
           format: binary
       required:
       - file
-    PlatformRoleRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-        description:
-          type: string
-          default: ''
-        permissions:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        is_active:
-          type: boolean
-          default: true
-      required:
-      - name
-    PolicyRequest:
-      type: object
-      properties:
-        chain:
-          type: array
-          items:
-            type: object
-            additionalProperties: {}
-      required:
-      - chain
     PortalAccountCreated:
       type: object
       properties:
@@ -16188,28 +14493,6 @@ components:
           default: promoted
       required:
       - academic_year
-    PromotionBasisEnum:
-      enum:
-      - annual
-      - last_term
-      - last_term_set
-      - best_set
-      type: string
-      description: |-
-        * `annual` - The year's result (the terms combined as above)
-        * `last_term` - The last term's result
-        * `last_term_set` - One exam set in the last term (e.g. End of term)
-        * `best_set` - Each subject's best exam set in the year
-    PromotionDecisionDecisionEnum:
-      enum:
-      - promote
-      - repeat
-      - conditional
-      type: string
-      description: |-
-        * `promote` - Promoted
-        * `repeat` - To repeat the class
-        * `conditional` - Promoted on trial
     PromotionDecisionRequest:
       type: object
       properties:
@@ -16220,7 +14503,7 @@ components:
           type: string
           format: uuid
         decision:
-          $ref: '#/components/schemas/PromotionDecisionDecisionEnum'
+          $ref: '#/components/schemas/DecisionEnum'
         reason:
           type: string
           maxLength: 300
@@ -16506,12 +14789,9 @@ components:
         stream:
           type: string
           nullable: true
-        label:
-          type: string
       required:
       - admission_number
       - class_level
-      - label
       - pupil
       - pupil_id
       - stream
@@ -16842,37 +15122,6 @@ components:
         * `father` - Father
         * `guardian` - Guardian
         * `other` - Other
-    RemarkDecisionRequest:
-      type: object
-      properties:
-        approve:
-          type: boolean
-        note:
-          type: string
-          default: ''
-      required:
-      - approve
-    RemarkRequestCreateRequest:
-      type: object
-      properties:
-        assessment:
-          type: string
-          format: uuid
-        pupil:
-          type: string
-          format: uuid
-        new_score:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
-        reason:
-          type: string
-          minLength: 1
-      required:
-      - assessment
-      - new_score
-      - pupil
-      - reason
     RemarkSaveRequest:
       type: object
       properties:
@@ -16906,14 +15155,6 @@ components:
           minLength: 1
       required:
       - date
-      - reason
-    ReopenTermRequestRequest:
-      type: object
-      properties:
-        reason:
-          type: string
-          minLength: 1
-      required:
       - reason
     ReportCard:
       type: object
@@ -16986,13 +15227,6 @@ components:
         annual_method:
           $ref: '#/components/schemas/AnnualMethodEnum'
         term_weights: {}
-        promotion_basis:
-          $ref: '#/components/schemas/PromotionBasisEnum'
-        promotion_set_type:
-          type: string
-          format: uuid
-          nullable: true
-          description: Used when the basis is one exam set in the last term
         promotion_min_average:
           type: string
           format: decimal
@@ -17026,51 +15260,6 @@ components:
       - final_score
       - grade
       - subject
-    ResultSchemeMethodEnum:
-      enum:
-      - weighted
-      - average
-      - best_n
-      type: string
-      description: |-
-        * `weighted` - Weighted by percentage
-        * `average` - Average of the sets
-        * `best_n` - Average of the best N sets
-    ResultSchemeRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
-        effective_from:
-          type: string
-          format: date
-          nullable: true
-        method:
-          $ref: '#/components/schemas/ResultSchemeMethodEnum'
-        best_n:
-          type: integer
-          nullable: true
-        missing_rule:
-          allOf:
-          - $ref: '#/components/schemas/MissingRuleEnum'
-          default: rescale
-        is_active:
-          type: boolean
-          default: true
-        components:
-          type: array
-          items:
-            $ref: '#/components/schemas/SchemeComponentRequest'
-      required:
-      - components
-      - method
-      - name
     ReturnBookRequest:
       type: object
       properties:
@@ -17085,42 +15274,6 @@ components:
         reason:
           type: string
           default: ''
-    RoleOverrideRequest:
-      type: object
-      properties:
-        school:
-          type: string
-          format: uuid
-          nullable: true
-        grants:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        revokes:
-          type: array
-          items:
-            type: string
-            minLength: 1
-        note:
-          type: string
-          default: ''
-    SchemeComponentRequest:
-      type: object
-      properties:
-        set_type:
-          type: string
-          format: uuid
-        weight_percent:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-          default: '0.00'
-        included:
-          type: boolean
-          default: true
-      required:
-      - set_type
     School:
       type: object
       properties:
@@ -17162,17 +15315,22 @@ components:
             maxLength: 0
         status:
           allOf:
-          - $ref: '#/components/schemas/SchoolStatusEnum'
+          - $ref: '#/components/schemas/Status8c9Enum'
           readOnly: true
         subscription_tier:
           type: string
           maxLength: 32
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
         config:
           allOf:
           - $ref: '#/components/schemas/SchoolConfig'
           readOnly: true
       required:
       - config
+      - created_at
       - id
       - name
       - short_code
@@ -17209,8 +15367,98 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
-    SchoolRequest:
+    SchoolOverview:
       type: object
+      description: Shape of GET /schools/platform-overview/ — counts only, never records
+        from inside a school.
+      properties:
+        totals:
+          type: object
+          additionalProperties:
+            type: integer
+        tiers:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        schools:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - schools
+      - tiers
+      - totals
+    SchoolProvision:
+      type: object
+      description: |-
+        Platform administrator creating a school. The three `admin_*` fields are optional and create the school's
+        first School Administrator in the same step, so the school can sign in straight away.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        short_code:
+          type: string
+          maxLength: 32
+          pattern: ^[-a-zA-Z0-9_]+$
+        motto:
+          type: string
+          maxLength: 255
+        logo_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        registration_number:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+        phone:
+          type: string
+          maxLength: 32
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status8c9Enum'
+          readOnly: true
+        subscription_tier:
+          type: string
+          maxLength: 32
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        config:
+          allOf:
+          - $ref: '#/components/schemas/SchoolConfig'
+          readOnly: true
+      required:
+      - config
+      - created_at
+      - id
+      - name
+      - short_code
+      - status
+    SchoolProvisionRequest:
+      type: object
+      description: |-
+        Platform administrator creating a school. The three `admin_*` fields are optional and create the school's
+        first School Administrator in the same step, so the school can sign in straight away.
       properties:
         name:
           type: string
@@ -17250,23 +15498,45 @@ components:
           type: string
           minLength: 1
           maxLength: 32
-        admin:
-          allOf:
-          - $ref: '#/components/schemas/FirstSchoolAdminRequest'
+        admin_username:
+          type: string
           writeOnly: true
+          minLength: 1
+          maxLength: 32
+        admin_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        admin_email:
+          writeOnly: true
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
       required:
       - name
       - short_code
-    SchoolStatusEnum:
-      enum:
-      - active
-      - suspended
-      - archived
-      type: string
-      description: |-
-        * `active` - Active
-        * `suspended` - Suspended
-        * `archived` - Archived
+    SchoolSession:
+      type: object
+      description: Token pair that opens one school for the platform administrator.
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    SchoolStatusRequest:
+      type: object
+      description: Platform administrator suspending, reactivating or archiving a
+        school.
+      properties:
+        status:
+          $ref: '#/components/schemas/Status8c9Enum'
+      required:
+      - status
     ScoreHistory:
       type: object
       properties:
@@ -17355,93 +15625,6 @@ components:
       required:
       - audience_type
       - body
-    Settings:
-      type: object
-      properties:
-        name:
-          type: string
-          maxLength: 255
-        motto:
-          type: string
-          maxLength: 255
-        registration_number:
-          type: string
-          maxLength: 100
-        address:
-          type: string
-        phone:
-          type: string
-          maxLength: 32
-        email:
-          oneOf:
-          - type: string
-            format: email
-          - type: string
-            maxLength: 0
-        term_count_per_year:
-          type: integer
-          maximum: 4
-          minimum: 1
-        default_communication_channel:
-          $ref: '#/components/schemas/DefaultCommunicationChannelEnum'
-        data_retention_years:
-          type: integer
-          maximum: 50
-          minimum: 1
-      required:
-      - address
-      - data_retention_years
-      - default_communication_channel
-      - email
-      - motto
-      - name
-      - phone
-      - registration_number
-      - term_count_per_year
-    SettingsRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 255
-        motto:
-          type: string
-          maxLength: 255
-        registration_number:
-          type: string
-          maxLength: 100
-        address:
-          type: string
-        phone:
-          type: string
-          maxLength: 32
-        email:
-          oneOf:
-          - type: string
-            format: email
-          - type: string
-            maxLength: 0
-        term_count_per_year:
-          type: integer
-          maximum: 4
-          minimum: 1
-        default_communication_channel:
-          $ref: '#/components/schemas/DefaultCommunicationChannelEnum'
-        data_retention_years:
-          type: integer
-          maximum: 50
-          minimum: 1
-      required:
-      - address
-      - data_retention_years
-      - default_communication_channel
-      - email
-      - motto
-      - name
-      - phone
-      - registration_number
-      - term_count_per_year
     SexEnum:
       enum:
       - male
@@ -17450,13 +15633,6 @@ components:
       description: |-
         * `male` - Male
         * `female` - Female
-    SheetActionRequest:
-      type: object
-      properties:
-        reason:
-          type: string
-          description: Needed when handing in a sheet on behalf of the subject teacher.
-          maxLength: 300
     Staff:
       type: object
       properties:
@@ -17664,6 +15840,16 @@ components:
         * `accepted` - Admitted
         * `rejected` - Rejected
         * `withdrawn` - Withdrawn
+    Status8c9Enum:
+      enum:
+      - active
+      - suspended
+      - archived
+      type: string
+      description: |-
+        * `active` - Active
+        * `suspended` - Suspended
+        * `archived` - Archived
     StatusCounts:
       type: object
       properties:
@@ -17680,14 +15866,6 @@ components:
       - failed
       - queued
       - sent
-    StatusDa1Enum:
-      enum:
-      - open
-      - closed
-      type: string
-      description: |-
-        * `open` - Open
-        * `closed` - Closed
     StatusDb0Enum:
       enum:
       - draft
@@ -17732,18 +15910,12 @@ components:
         class_level:
           type: string
           format: uuid
-        class_name:
-          type: string
-          readOnly: true
         academic_year:
           type: string
           format: uuid
         name:
           type: string
           maxLength: 50
-        label:
-          type: string
-          readOnly: true
         capacity:
           type: integer
           maximum: 32767
@@ -17752,9 +15924,7 @@ components:
       required:
       - academic_year
       - class_level
-      - class_name
       - id
-      - label
       - name
     StreamRequest:
       type: object
@@ -17846,21 +16016,6 @@ components:
           type: boolean
       required:
       - name
-    SwitchRequest:
-      type: object
-      properties:
-        action:
-          type: string
-          minLength: 1
-        enabled:
-          type: boolean
-        reason:
-          type: string
-          minLength: 1
-      required:
-      - action
-      - enabled
-      - reason
     TeacherAssignment:
       type: object
       properties:
@@ -18002,25 +16157,14 @@ components:
           format: date
           nullable: true
           description: Printed on report cards
-        status:
-          allOf:
-          - $ref: '#/components/schemas/StatusDa1Enum'
-          readOnly: true
-        closed_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
       required:
       - academic_year
-      - closed_at
       - end_date
       - id
       - is_current
       - name
       - sequence
       - start_date
-      - status
     TermRequest:
       type: object
       properties:
@@ -18104,8 +16248,6 @@ components:
         is_locked:
           type: boolean
           readOnly: true
-        set_scores:
-          readOnly: true
       required:
       - class_position
       - continuous_score
@@ -18116,7 +16258,6 @@ components:
       - is_locked
       - points
       - pupil
-      - set_scores
       - subject
       - term
     TermResults:
@@ -18192,14 +16333,9 @@ components:
           type: string
           format: uuid
           readOnly: true
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
         stream:
           type: string
           format: uuid
-          nullable: true
         subject:
           type: string
           format: uuid
@@ -18234,19 +16370,15 @@ components:
       - period_number
       - staff
       - start_time
+      - stream
       - subject
       - term
     TimetableSlotRequest:
       type: object
       properties:
-        class_level:
-          type: string
-          format: uuid
-          nullable: true
         stream:
           type: string
           format: uuid
-          nullable: true
         subject:
           type: string
           format: uuid
@@ -18280,6 +16412,7 @@ components:
       - period_number
       - staff
       - start_time
+      - stream
       - subject
       - term
     To321Enum:
@@ -18468,12 +16601,6 @@ components:
         original_filename:
           type: string
           default: ''
-        academic_year:
-          type: string
-          format: uuid
-          nullable: true
-          description: Streams are checked against this year (pupils import). Defaults
-            to the current year.
       required:
       - csv_content
       - entity_type

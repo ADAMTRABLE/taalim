@@ -37,6 +37,8 @@ class TenantScopedTokenObtainPairSerializer(TokenObtainPairSerializer):
                 school = School.objects.get(short_code=school_code)
             except School.DoesNotExist as exc:
                 raise serializers.ValidationError({"school": "No such school."}) from exc
+            if school.status != School.Status.ACTIVE:
+                raise serializers.ValidationError({"school": f"This school's account is {school.status}. Please contact the platform administrator."})
             set_current_school_id(str(school.id))
             sync_db_session_tenant(str(school.id))
         else:

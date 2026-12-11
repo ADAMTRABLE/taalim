@@ -47,7 +47,6 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
         SCHOOL_ADMIN = "school_admin", "School Administrator"
         HEAD_TEACHER = "head_teacher", "Head Teacher"
         DEPUTY_HEAD_TEACHER = "deputy_head_teacher", "Deputy Head Teacher"
-        DIRECTOR_OF_STUDIES = "director_of_studies", "Director of Studies"
         TEACHER = "teacher", "Teacher"
         CLASS_TEACHER = "class_teacher", "Class Teacher"
         BURSAR = "bursar", "Bursar / Finance Officer"
@@ -75,15 +74,6 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
     # two-layer model: base role + object/permission-level overrides.
     custom_role = models.ForeignKey(
         "core.CustomRole",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="user_accounts",
-    )
-    # A role the platform administrator composed from permission flags (see core.PlatformRole). Adds to
-    # whatever the account's built-in role already grants; the school only picks from the active ones.
-    platform_role = models.ForeignKey(
-        "core.PlatformRole",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
@@ -127,15 +117,13 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
     def is_platform_super_admin(self) -> bool:
         return self.role == self.Role.PLATFORM_SUPER_ADMIN
 
-    @property
-    def is_in_support_session(self) -> bool:
-        """True while a platform administrator is working inside one school they opened (see authentication.py)."""
-        return bool(getattr(self, "_support_school_id", None))
-
     def save(self, *args, **kwargs):
-        if self.is_in_support_session:
-            # The school on this object is borrowed from the token for one request; it must never reach the database.
-            raise RuntimeError("A support session cannot save the platform administrator's own account.")
+        # While a Platform Super Administrator is working inside one school, authentication gives this
+        # in-memory object that school's id so every view sees the right tenant (see
+        # apps.accounts.authentication). That borrowed id must never be written back: the platform admin's
+        # row is the one account that has to keep `school = NULL`.
+        if getattr(self, "_acting_school_id", None):
+            raise RuntimeError("A platform administrator acting inside a school cannot be saved; reload the account first.")
         super().save(*args, **kwargs)
 
 

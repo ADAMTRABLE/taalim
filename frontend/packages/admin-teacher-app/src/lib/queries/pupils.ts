@@ -45,7 +45,6 @@ export interface AdmitPupilInput {
   academic_year: string;
   class_level?: string;
   stream?: string;
-  confirm_duplicate?: boolean;
 }
 
 export function useAdmitPupil() {
@@ -101,7 +100,7 @@ export function useEnrollmentsForPupil(pupilId: string | undefined) {
   return useQuery({
     queryKey: ["enrollments", pupilId],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/pupils/enrollments/", { params: { query: { pupil: pupilId! } as { cursor?: string } } })).then(
+      unwrap(api.GET("/api/v1/pupils/enrollments/", { params: { query: { pupil: pupilId! } } })).then(
         (d) => (d as { results: Enrollment[] }).results,
       ),
     enabled: !!pupilId,

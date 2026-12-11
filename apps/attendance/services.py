@@ -52,45 +52,6 @@ def _is_authorized(*, actor: UserAccount, term, stream=None, class_level=None) -
     return qs.exists()
 
 
-def assert_can_mark(*, actor: UserAccount, term, date, stream=None, class_level=None) -> None:
-    """Who may take the register, for which term, on which day.
-
-    * The term must be open and the date must fall inside it (and not be in the future).
-    * Head teacher / administrator: any class.
-    * A teacher: only a class they are the class teacher of, or one they have a lesson with on that weekday
-      (so the teacher who sees the class only on Tuesdays can mark Tuesday, and nobody else can).
-      Where a stream has no timetable at all, any teacher assigned to it may mark.
-    """
-    if term.status == "closed":
-        raise ValidationError(f"{term.name} is closed, so its attendance can no longer be changed.")
-    start, end = (d if isinstance(d, datetime.date) else datetime.date.fromisoformat(str(d)) for d in (term.start_date, term.end_date))
-    if date < start or date > end:
-        raise ValidationError(f"{date:%d %b %Y} is outside {term.name} ({start:%d %b} to {end:%d %b %Y}).")
-    if date > datetime.date.today():
-        raise ValidationError("Attendance cannot be marked for a future date.")
-    if actor.role in (UserAccount.Role.SCHOOL_ADMIN, UserAccount.Role.HEAD_TEACHER):
-        return
-    if _is_authorized(actor=actor, term=term, stream=stream, class_level=class_level):
-        return
-    staff_profile = getattr(actor, "staff_profile", None)
-    if staff_profile and (stream or class_level):
-        from apps.timetable.models import TimetableSlot
-
-        from django.db.models import Q
-        stream_ids = [stream.id] if stream else list(class_level.streams.values_list("id", flat=True))
-        level_id = stream.class_level_id if stream else class_level.id
-        scoped = TimetableSlot.objects.filter(term=term).filter(Q(stream_id__in=stream_ids) | Q(class_level_id=level_id, stream__isnull=True))
-        if scoped.exists():
-            if scoped.filter(staff=staff_profile, day_of_week=date.isoweekday()).exists():
-                return
-            raise PermissionDenied("You have no lesson with this class on that day, so you cannot mark its register.")
-        taught = TeacherAssignment.objects.filter(staff=staff_profile, term=term)
-        taught = taught.filter(stream=stream) if stream else taught.filter(class_level=class_level)
-        if taught.exists():
-            return
-    raise PermissionDenied("This class is not assigned to you this term.")
-
-
 @transaction.atomic
 def mark_attendance(
     *, pupil: Pupil, date, status: str, actor: UserAccount, reason_code: str = ""
@@ -141,7 +102,8 @@ def bulk_mark_class_attendance(
     in one call (Part 8's endpoint example). `entries` is a list of
     {"pupil": Pupil, "status": str, "reason_code": str}.
     """
-    assert_can_mark(actor=actor, term=term, date=date, stream=stream, class_level=class_level)
+    if not _is_authorized(actor=actor, term=term, stream=stream, class_level=class_level):
+        raise PermissionDenied("You are not the class teacher for this stream/class this term.")
 
     return [
         mark_attendance(
@@ -172,8 +134,8 @@ def sync_offline_attendance(
     resolution (Part 15). A retried submission (same idempotency_key
     already applied) is a safe no-op, not a duplicate or an error.
     """
-    for d in {e["date"] for e in entries}:
-        assert_can_mark(actor=actor, term=term, date=d, stream=stream, class_level=class_level)
+    if not _is_authorized(actor=actor, term=term, stream=stream, class_level=class_level):
+        raise PermissionDenied("You are not the class teacher for this stream/class this term.")
 
     applied: list[PupilAttendance] = []
     conflicts: list[dict] = []

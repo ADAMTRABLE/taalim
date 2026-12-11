@@ -103,25 +103,3 @@ class ParentRequest(TenantScopedModel):
     class Meta:
         indexes = [models.Index(fields=["school", "status"])]
         ordering = ["-created_at"]
-
-
-class ParentFeedback(TenantScopedModel):
-    """A parent's comment or query about one child's fees, attendance or marks, answered by the right staff."""
-
-    class Topic(models.TextChoices):
-        FEES = "fees", "Fees"
-        ATTENDANCE = "attendance", "Attendance"
-        MARKS = "marks", "Marks"
-        OTHER = "other", "Other"
-
-    guardian = models.ForeignKey(Guardian, on_delete=models.CASCADE, related_name="feedback")
-    pupil = models.ForeignKey("pupils.Pupil", on_delete=models.CASCADE, related_name="parent_feedback")
-    topic = models.CharField(max_length=12, choices=Topic.choices)
-    message = models.TextField(max_length=1000)
-    reply = models.TextField(max_length=1000, blank=True)
-    replied_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    replied_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        indexes = [models.Index(fields=["school", "topic"])]
-        ordering = ["-created_at"]

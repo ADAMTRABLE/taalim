@@ -9,8 +9,6 @@ import { IMPORT_COMMIT_ROLES, IMPORT_UPLOAD_ROLES, canSee } from "../lib/roles";
 import { ENTITIES, sniffCsv, type EntityInfo } from "../lib/importText";
 import { downloadTemplate, summaryOf, useImportBatches, useUploadImport, type EntityType } from "../lib/queries/imports";
 import { errorMessage } from "../lib/queries/util";
-import { useAcademicYears } from "../lib/queries/academics";
-import { SelectField } from "../components/ui/Field";
 import { ReviewBatch } from "./imports/ReviewBatch";
 
 export function ImportPage() {
@@ -49,10 +47,6 @@ function Start({ onUploaded }: { onUploaded: (id: string) => void }) {
   const [readError, setReadError] = useState<string | null>(null);
   const upload = useUploadImport();
   const input = useRef<HTMLInputElement>(null);
-  // Streams belong to an academic year, so pupil rows are checked against the year you will enrol them in.
-  const years = useAcademicYears();
-  const [yearChoice, setYearChoice] = useState("");
-  const yearId = yearChoice || (years.data?.find((y) => y.is_current) ?? years.data?.[0])?.id || "";
 
   async function pick(f: File | undefined) {
     setReadError(null);
@@ -88,14 +82,7 @@ function Start({ onUploaded }: { onUploaded: (id: string) => void }) {
         <p className="text-sm text-ink/70 mb-3">
           Columns: {entity.columns.map((c, i) => <code key={c} className="font-data text-xs bg-ink/5 px-1 py-0.5 mr-1">{c}{i < requiredCount(entity.key) ? "*" : ""}</code>)}
           <span className="block text-xs text-ink/50 mt-1">* required. The first row of the file must be these column names.</span>
-          {entity.key === "pupils" && <span className="block text-xs text-ink/50 mt-1">Stream: write the stream name (East, or P1 East). It is needed when the class is split into streams, and left empty when it is not.</span>}
         </p>
-        {entity.key === "pupils" && (
-          <div className="max-w-xs mb-3">
-            <SelectField label="Check streams for academic year" id="imp-check-year" value={yearId} onChange={setYearChoice} placeholder="Choose…"
-              options={(years.data ?? []).map((y) => ({ value: y.id, label: y.name + (y.is_current ? " (current)" : "") }))} />
-          </div>
-        )}
         <TemplateButton entity={entity.key} />
 
         <div className="mt-5">
@@ -109,7 +96,7 @@ function Start({ onUploaded }: { onUploaded: (id: string) => void }) {
         {upload.isError && <p role="alert" className="text-sm text-stamp mt-3">{errorMessage(upload.error)}</p>}
         <div className="mt-4">
           <Button disabled={!file || upload.isPending}
-            onClick={() => file && upload.mutate({ entity_type: entity.key as EntityType, csv_content: file.text, original_filename: file.name, ...(entity.key === "pupils" && yearId ? { academic_year: yearId } : {}) }, { onSuccess: (b) => onUploaded(b.id) })}>
+            onClick={() => file && upload.mutate({ entity_type: entity.key as EntityType, csv_content: file.text, original_filename: file.name }, { onSuccess: (b) => onUploaded(b.id) })}>
             {upload.isPending ? "Checking…" : "Check file (nothing is saved yet)"}
           </Button>
         </div>

@@ -1,5 +1,3 @@
-from rest_framework import serializers as drf_serializers
-from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
@@ -16,18 +14,14 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter
 from rest_framework.views import APIView
 
-from apps.academics_structure.models import AcademicYear, ClassLevel, ClassSubject, Stream, Subject, Term
+from apps.academics_structure.models import AcademicYear, ClassLevel, Stream, Term
 from apps.assessments import analysis
 from apps.assessments import remarks as remarks_svc
-from apps.assessments import annual, flow, marks_import, moderation, schemes
-from apps.assessments.entry_rules import EntryScope, OWN, ON_BEHALF
+from apps.assessments import annual, marks_import, moderation
 from apps.pupils.models import Pupil
-from apps.assessments.models import Assessment, AssessmentScore, AssessmentType, CommentPhrase, ExamSession, ExamSetType, ReportCard, ResultScheme, ScoreHistory, TermResult
+from apps.assessments.models import Assessment, AssessmentScore, AssessmentType, CommentPhrase, ExamSession, ReportCard, ScoreHistory, TermResult
 from apps.assessments.serializers import (
     AdvanceSessionSerializer,
-    ApplyGradingPresetSerializer,
-    GeneratePapersSerializer,
-    SheetActionSerializer,
     CommentPhraseSerializer,
     RemarkSaveSerializer,
     AnnualScopeSerializer,
@@ -44,13 +38,9 @@ from apps.assessments.serializers import (
     PublishReportCardsSerializer,
     ReportCardSerializer,
     TermResultSerializer,
-    ExamSetTypeSerializer,
-    ResultSchemeSerializer,
-    scheme_row,
 )
 from apps.assessments.pdf import render_report_card
-from apps.approvals import services as approvals
-from apps.assessments.services import _REOPENS, advance_session, compute_term_results_for_group, enter_scores, publish_report_cards
+from apps.assessments.services import advance_session, compute_term_results_for_group, enter_scores, publish_report_cards
 from apps.core.permissions import HasModulePermission, IsAuthenticatedWithSchool
 from apps.pupils.models import Pupil
 
@@ -60,36 +50,15 @@ class AssessmentViewSet(viewsets.ModelViewSet):
     serializer_class = AssessmentSerializer
     filterset_fields = ["term", "subject", "class_level", "stream", "assessment_type"]
 
-    def _entry_scope(self):
-        if not hasattr(self, "_scope_cache"):
-            self._scope_cache = EntryScope(self.request.user)
-        return self._scope_cache
-
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        if getattr(self, "request", None) is not None and self.request.user.is_authenticated:
-            context["entry_scope"] = self._entry_scope()
-        return context
-
     def get_queryset(self):
-        qs = Assessment.objects.all()
-        if self.request.user.is_authenticated:
-            scope = self._entry_scope()
-            if scope.restricted:
-                # A subject teacher sees only their own subjects; a class teacher also every subject of their class.
-                qs = scope.visible(qs)
-        stream_id = self.request.query_params.get("for_stream")
-        if stream_id:
-            # A paper made for the whole class applies to each of its streams, so a stream sees both kinds.
-            qs = qs.filter(Q(stream_id=stream_id) | Q(stream__isnull=True, class_level_id__in=Stream.objects.filter(id=stream_id).values("class_level_id")))
-        return qs
+        return Assessment.objects.all()
 
     def get_permissions(self):
         action_map = {
             "list": "view", "retrieve": "view", "create": "create",
             "update": "edit", "partial_update": "edit", "destroy": "delete",
             "enter_score": "edit", "scores": "view", "marks_template": "edit", "import_marks": "edit",
-            "moderation": "approve", "history": "view", "submit": "edit", "unsubmit": "edit",
+            "moderation": "approve", "history": "view",
         }
         module_action = action_map.get(self.action, "edit")
         return [IsAuthenticatedWithSchool(), HasModulePermission.for_(self.module, module_action)()]
@@ -149,24 +118,6 @@ class AssessmentViewSet(viewsets.ModelViewSet):
     def moderation(self, request, pk=None):
         """Checks to look at before signing off this assessment's marks."""
         return Response(moderation.assessment_report(self.get_object()))
-
-    @extend_schema(request=SheetActionSerializer, responses=AssessmentSerializer)
-    @action(detail=True, methods=["post"])
-    def submit(self, request, pk=None):
-        """Hand in this mark sheet. Every pupil needs a mark, or to be marked absent or excused."""
-        ser = SheetActionSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        sheet = flow.submit_sheet(assessment=self.get_object(), actor=request.user, reason=ser.validated_data.get("reason", ""))
-        return Response(AssessmentSerializer(sheet, context=self.get_serializer_context()).data)
-
-    @extend_schema(request=SheetActionSerializer, responses=AssessmentSerializer)
-    @action(detail=True, methods=["post"])
-    def unsubmit(self, request, pk=None):
-        """Take a handed-in sheet back to correct it."""
-        ser = SheetActionSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        sheet = flow.unsubmit_sheet(assessment=self.get_object(), actor=request.user, reason=ser.validated_data.get("reason", ""))
-        return Response(AssessmentSerializer(sheet, context=self.get_serializer_context()).data)
 
     @extend_schema(responses=ScoreHistorySerializer(many=True), filters=False)
     @action(detail=True, methods=["get"], pagination_class=None)
@@ -232,14 +183,8 @@ class ReportCardViewSet(viewsets.ReadOnlyModelViewSet):
         stream = get_object_or_404(Stream, id=data["stream"]) if data.get("stream") else None
         class_level = get_object_or_404(ClassLevel, id=data["class_level"]) if data.get("class_level") else None
 
-        outcome = _dj(lambda: approvals.submit(
-            actor=request.user, key="assessments.publish_report_cards",
-            payload={"term": str(term.id), "stream": str(stream.id) if stream else None, "class_level": str(class_level.id) if class_level else None,
-                     "allow_incomplete": bool(data.get("allow_incomplete", False))},
-            summary=f"Publish report cards: {term.name}, {stream.name if stream else class_level.name}"))
-        if not outcome.executed and outcome.request is not None and outcome.request.status == "pending":
-            return Response(outcome.payload(), status=status.HTTP_202_ACCEPTED)  # waiting for the chain
-        return Response(ReportCardSerializer(outcome.result, many=True).data, status=status.HTTP_201_CREATED)
+        report_cards = publish_report_cards(term=term, actor=request.user, stream=stream, class_level=class_level, allow_incomplete=data.get("allow_incomplete", False))
+        return Response(ReportCardSerializer(report_cards, many=True).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
     @action(detail=True, methods=["get"], url_path="pdf", pagination_class=None)
@@ -303,38 +248,8 @@ class ExamSessionViewSet(_ApproveWrites, viewsets.ModelViewSet):
     def advance(self, request, pk=None):
         ser = AdvanceSessionSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        session = self.get_object()
-        to, reason = ser.validated_data["to"], ser.validated_data.get("reason", "")
-        if (session.status, to) in _REOPENS:  # going backwards is the sensitive move: it may need approval
-            outcome = _dj(lambda: approvals.submit(
-                actor=request.user, key="assessments.reopen_session", payload={"session": str(session.id), "to": to, "reason": reason},
-                summary=f"Reopen “{session.name}” ({session.term.name}): {reason[:120]}"))
-            if outcome.request is not None and outcome.request.status == "pending":
-                return Response(outcome.payload(), status=status.HTTP_202_ACCEPTED)
-            session.refresh_from_db()
-            return Response(ExamSessionSerializer(session).data)
-        session = advance_session(session=session, to=to, actor=request.user, reason=reason, allow_incomplete=ser.validated_data.get("allow_incomplete", False))
+        session = advance_session(session=self.get_object(), to=ser.validated_data["to"], actor=request.user, reason=ser.validated_data.get("reason", ""))
         return Response(ExamSessionSerializer(session).data)
-
-    @extend_schema(request=GeneratePapersSerializer, responses=OpenApiTypes.OBJECT)
-    @action(detail=True, methods=["post"], url_path="generate-papers")
-    def generate_papers(self, request, pk=None):
-        """Create one paper per subject for each chosen class level, so teachers do not create exam papers one by one."""
-        session = self.get_object()
-        ser = GeneratePapersSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        levels = list(ClassLevel.objects.filter(id__in=ser.validated_data["class_levels"]))
-        if len(levels) != len(set(ser.validated_data["class_levels"])):
-            return Response({"class_levels": "One of the class levels does not exist."}, status=400)
-        subjects = list(Subject.objects.filter(id__in=ser.validated_data.get("subjects", []))) or None
-        return Response(flow.generate_papers(session=session, class_levels=levels, subjects=subjects,
-                                             max_score=ser.validated_data["max_score"], actor=request.user), status=status.HTTP_201_CREATED)
-
-    @extend_schema(responses=OpenApiTypes.OBJECT)
-    @action(detail=True, methods=["get"], pagination_class=None)
-    def readiness(self, request, pk=None):
-        """Which mark sheets of this exam event are handed in, and which are still waiting."""
-        return Response(flow.session_readiness(self.get_object()))
 
     @extend_schema(responses=OpenApiTypes.OBJECT)
     @action(detail=True, methods=["get"], pagination_class=None)
@@ -406,13 +321,7 @@ class PromotionDecisionView(_AnnualBase):
         d = ser.validated_data
         pupil = get_object_or_404(Pupil, pk=d["pupil"])
         year = get_object_or_404(AcademicYear, pk=d["academic_year"])
-        outcome = _dj(lambda: approvals.submit(
-            actor=request.user, key="assessments.promotion_decision",
-            payload={"pupil": str(pupil.id), "academic_year": str(year.id), "decision": d["decision"], "reason": d.get("reason", "")},
-            summary=f"{pupil.full_name}: {d['decision']} ({year.name})"))
-        if outcome.request is not None and outcome.request.status == "pending":
-            return Response(outcome.payload(), status=status.HTTP_202_ACCEPTED)
-        obj = outcome.result
+        obj = annual.record_decision(pupil=pupil, academic_year=year, decision=d["decision"], reason=d.get("reason", ""), actor=request.user)
         return Response({"decision": obj.decision, "reason": obj.reason})
 
 
@@ -514,210 +423,3 @@ class TranscriptPdfView(_AnalysisBase):
         r["Content-Disposition"] = 'attachment; filename="transcript.pdf"'
         r["Cache-Control"] = "private, no-store"
         return r
-
-
-# ---- re-mark requests ----
-from apps.assessments import remark_requests as rr  # noqa: E402
-from apps.assessments.models import RemarkRequest  # noqa: E402
-
-
-class RemarkRequestCreateSerializer(drf_serializers.Serializer):
-    assessment = drf_serializers.UUIDField()
-    pupil = drf_serializers.UUIDField()
-    new_score = drf_serializers.DecimalField(max_digits=6, decimal_places=2)
-    reason = drf_serializers.CharField()
-
-
-class RemarkDecisionSerializer(drf_serializers.Serializer):
-    approve = drf_serializers.BooleanField()
-    note = drf_serializers.CharField(required=False, allow_blank=True, default="")
-
-
-def _dj(fn):
-    from django.core.exceptions import ValidationError as DV
-    try:
-        return fn()
-    except DV as e:
-        raise drf_serializers.ValidationError({"detail": " ".join(e.messages)})
-
-
-class RemarkRequestListView(APIView):
-    permission_classes = [IsAuthenticatedWithSchool, HasModulePermission.for_("assessments", "view")]
-
-    @extend_schema(responses=OpenApiTypes.OBJECT)
-    def get(self, request):
-        qs = RemarkRequest.objects.select_related("assessment__subject", "assessment__term", "pupil", "requested_by", "decided_by")
-        if request.user.role not in ("school_admin", "head_teacher"):
-            qs = qs.filter(requested_by=request.user)
-        if request.query_params.get("status"):
-            qs = qs.filter(status=request.query_params["status"])
-        return Response([rr.row(r) for r in qs[:300]])
-
-    @extend_schema(request=RemarkRequestCreateSerializer, responses=OpenApiTypes.OBJECT)
-    def post(self, request):
-        s = RemarkRequestCreateSerializer(data=request.data)
-        s.is_valid(raise_exception=True)
-        d = s.validated_data
-        a = get_object_or_404(Assessment, id=d["assessment"])
-        p = get_object_or_404(Pupil, id=d["pupil"])
-        r = _dj(lambda: rr.request_remark(actor=request.user, assessment=a, pupil=p, new_score=d["new_score"], reason=d["reason"]))
-        return Response(rr.row(RemarkRequest.objects.select_related("assessment__subject", "assessment__term", "pupil", "requested_by", "decided_by").get(pk=r.pk)), status=201)
-
-
-class RemarkRequestDecideView(APIView):
-    permission_classes = [IsAuthenticatedWithSchool, HasModulePermission.for_("assessments", "approve")]
-
-    @extend_schema(request=RemarkDecisionSerializer, responses=OpenApiTypes.OBJECT)
-    def post(self, request, pk):
-        s = RemarkDecisionSerializer(data=request.data)
-        s.is_valid(raise_exception=True)
-        req = get_object_or_404(RemarkRequest, pk=pk)
-        _dj(lambda: rr.decide(actor=request.user, req=req, approve=s.validated_data["approve"], note=s.validated_data["note"]))
-        req = RemarkRequest.objects.select_related("assessment__subject", "assessment__term", "pupil", "requested_by", "decided_by").get(pk=req.pk)
-        return Response(rr.row(req))
-
-
-# ---------- exam sets and result schemes (school setup) ----------
-
-class _SetupWrites:
-    """Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator)."""
-
-    def get_permissions(self):
-        if self.request.method in ("GET", "HEAD", "OPTIONS"):
-            return [IsAuthenticatedWithSchool(), HasModulePermission.for_("assessments", "view")()]
-        return [IsAuthenticatedWithSchool(), HasModulePermission.for_("academics_structure", "edit")()]
-
-
-class ExamSetTypeViewSet(_SetupWrites, viewsets.ModelViewSet):
-    serializer_class = ExamSetTypeSerializer
-    pagination_class = None
-
-    def get_queryset(self):
-        return ExamSetType.objects.all()
-
-    def perform_create(self, serializer):
-        serializer.save(school_id=self.request.user.school_id, created_by=self.request.user)
-
-    def destroy(self, request, *args, **kwargs):
-        obj = self.get_object()
-        if obj.sessions.exists() or obj.scheme_components.exists():
-            raise DjangoValidationError("This exam set is used by sessions or a result scheme. Switch it off instead of deleting it.")
-        return super().destroy(request, *args, **kwargs)
-
-
-class ResultSchemeListView(APIView):
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    def get_permissions(self):
-        return _SetupWrites.get_permissions(self)
-
-    @extend_schema(responses={200: dict})
-    def get(self, request):
-        return Response([scheme_row(s) for s in ResultScheme.objects.select_related("class_level")])
-
-    @extend_schema(request=ResultSchemeSerializer, responses={201: dict})
-    def post(self, request):
-        ser = ResultSchemeSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        scheme = _save_scheme(request, None, ser.validated_data)
-        return Response(scheme_row(scheme), status=201)
-
-
-class ResultSchemeDetailView(APIView):
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    def get_permissions(self):
-        return _SetupWrites.get_permissions(self)
-
-    @extend_schema(request=ResultSchemeSerializer, responses={200: dict})
-    def put(self, request, pk):
-        scheme = get_object_or_404(ResultScheme, pk=pk)
-        ser = ResultSchemeSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        return Response(scheme_row(_save_scheme(request, scheme, ser.validated_data)))
-
-    @extend_schema(responses={204: None})
-    def delete(self, request, pk):
-        scheme = get_object_or_404(ResultScheme, pk=pk)
-        if scheme.term_results.exists():
-            raise drf_serializers.ValidationError({"detail": "Results were built with this scheme. Switch it off and add a new one instead of deleting it."})
-        scheme.delete()
-        return Response(status=204)
-
-
-def _save_scheme(request, scheme, d):
-    level = None
-    if d.get("class_level"):
-        level = get_object_or_404(ClassLevel, pk=d["class_level"])
-    return _dj(lambda: schemes.save_scheme(
-        actor=request.user, scheme=scheme, name=d["name"], class_level=level, effective_from=d.get("effective_from"), method=d["method"],
-        best_n=d.get("best_n"), missing_rule=d["missing_rule"], is_active=d["is_active"], components=d["components"]))
-
-
-class SetupStatusView(APIView):
-    """`GET /assessments/setup-status/` — where the school stands on components, result scheme and grading per class level."""
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    @extend_schema(responses=OpenApiTypes.OBJECT)
-    def get(self, request):
-        return Response(flow.setup_status(school_id=request.user.school_id))
-
-
-class GradingPresetsView(_SetupWrites, APIView):
-    """`POST /assessments/grading-presets/` — give class levels their own grading scale from a starter preset."""
-
-    @extend_schema(responses=OpenApiTypes.OBJECT)
-    def get(self, request):
-        return Response([{"key": k, "label": v["label"], "bands": [{"min": lo, "max": hi, "grade": g, "points": p} for lo, hi, g, p in v["bands"]]}
-                         for k, v in flow.GRADING_PRESETS.items()])
-
-    @extend_schema(request=ApplyGradingPresetSerializer, responses=OpenApiTypes.OBJECT)
-    def post(self, request):
-        ser = ApplyGradingPresetSerializer(data=request.data)
-        ser.is_valid(raise_exception=True)
-        ids = set(ser.validated_data["class_levels"])
-        levels = list(ClassLevel.objects.filter(id__in=ids))
-        if len(levels) != len(ids):
-            return Response({"class_levels": "One of the class levels does not exist."}, status=400)
-        return Response(flow.apply_grading_preset(preset=ser.validated_data["preset"], class_levels=levels,
-                                                  replace=ser.validated_data["replace"], actor=request.user), status=201)
-
-
-class MyScopeView(APIView):
-    """
-    `GET /assessments/my-scope/` — which classes and subjects this person may enter marks for.
-
-    A subject teacher gets only the subjects assigned to them (basis "own"). A class teacher also gets every other
-    subject of their own class (basis "on_behalf": a reason is asked for each). Head teachers, administrators and the
-    Director of Studies are not restricted: `restricted` is false and they choose freely; each sheet then says how they
-    may enter on it (`entry_basis`).
-    """
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    @extend_schema(responses=OpenApiTypes.OBJECT)
-    def get(self, request):
-        scope = EntryScope(request.user)
-        if not scope.restricted:
-            return Response({"restricted": False, "rows": []})
-        term_id = request.query_params.get("term")
-        rows, seen = [], set()
-
-        def add(a, subject, level, stream, basis):
-            key = (str(subject.id), str(stream.id if stream else level.id))
-            if key in seen:
-                return
-            seen.add(key)
-            rows.append({"term": str(a.term_id), "subject": str(subject.id), "subject_name": subject.name, "class_level": str(level.id),
-                         "stream": str(stream.id) if stream else None, "label": stream.label if stream else level.name, "basis": basis})
-
-        own = [a for a in scope.assignments if not term_id or str(a.term_id) == term_id]
-        for a in own:
-            add(a, a.subject, a.stream.class_level if a.stream_id else a.class_level, a.stream if a.stream_id else None, OWN)
-        for a in own:
-            if not a.is_class_teacher:
-                continue
-            level = a.stream.class_level if a.stream_id else a.class_level
-            for row in ClassSubject.objects.filter(class_level=level, academic_year=a.term.academic_year).select_related("subject"):
-                add(a, row.subject, level, a.stream if a.stream_id else None, ON_BEHALF)
-        rows.sort(key=lambda r: (r["label"], r["subject_name"]))
-        return Response({"restricted": True, "rows": rows})

@@ -30,14 +30,13 @@ from apps.fees.services import recompute_invoice_total
 from apps.guardians.models import Guardian, PupilGuardian
 from apps.guardians.services import link_guardian_to_pupil
 from apps.imports.models import ImportBatch, ImportRow
-from apps.academics_structure.models import AcademicYear, Stream
 from apps.pupils.models import Pupil
 from apps.pupils.services import admit_pupil
 
 CSV_TEMPLATES = {
     ImportBatch.EntityType.PUPILS: [
         "admission_number", "first_name", "last_name", "other_names",
-        "date_of_birth", "sex", "class_level", "stream", "admission_date",
+        "date_of_birth", "sex", "class_level", "admission_date",
     ],
     ImportBatch.EntityType.GUARDIANS: [
         "first_name", "last_name", "phone", "email", "national_id",
@@ -91,45 +90,7 @@ def _clean(value: str) -> str:
 # ------------------------------------------------------------------
 
 
-def _stream_forms(stream) -> set:
-    """The ways a sheet may write one stream: "East", "P1 East", "P1 - East"."""
-    level = stream.class_level.name.strip().lower()
-    name = stream.name.strip().lower()
-    return {name, f"{level} {name}", f"{level} - {name}", f"{level}-{name}"}
-
-
-def resolve_stream(*, class_level, stream_text: str, academic_year):
-    """
-    Which stream a pupil row means, for that class in that academic year. Returns (stream | None, error | None).
-    Nothing is guessed: a missing stream where the class has streams is an error, never an arbitrary pick.
-    error = {"field": "stream", "reason": code, "detail": plain words}.
-    """
-    text = (stream_text or "").strip()
-    err = lambda reason, detail: (None, {"field": "stream", "reason": reason, "detail": detail})
-    if class_level is None:
-        return None, None  # the class error is reported on its own
-    if academic_year is None:
-        return err("no_academic_year", "There is no academic year to check the stream against. Create one in Setup.") if text else (None, None)
-    streams = list(Stream.objects.filter(class_level=class_level, academic_year=academic_year).select_related("class_level").order_by("name"))
-    names = ", ".join(s.name for s in streams)
-    if not text:
-        if streams:
-            return err("stream_required", f"{class_level.name} has streams in {academic_year.name} ({names}). Say which one.")
-        return None, None
-    if not streams:
-        return err("no_streams_for_class", f"{class_level.name} has no streams in {academic_year.name}. Leave the stream empty.")
-    wanted = text.lower()
-    for s in streams:
-        if wanted in _stream_forms(s):
-            return s, None
-    others = Stream.objects.filter(academic_year=academic_year).exclude(class_level=class_level).select_related("class_level")
-    for s in others:
-        if wanted in (_stream_forms(s) - {s.name.strip().lower()}):
-            return err("stream_belongs_to_other_class", f"{text} is a stream of {s.class_level.name}, not of {class_level.name}. The streams of {class_level.name} are: {names}.")
-    return err("no_matching_stream", f"{text} is not a stream of {class_level.name} in {academic_year.name}. The streams are: {names}.")
-
-
-def _validate_pupil_row(raw: dict, *, school_id: str, seen_admission_numbers: set, academic_year=None) -> tuple[dict, list]:
+def _validate_pupil_row(raw: dict, *, school_id: str, seen_admission_numbers: set) -> tuple[dict, list]:
     errors = []
     admission_number = _clean(raw.get("admission_number", ""))
     first_name = _clean(raw.get("first_name", ""))
@@ -165,11 +126,6 @@ def _validate_pupil_row(raw: dict, *, school_id: str, seen_admission_numbers: se
         if class_level is None:
             errors.append({"field": "class_level", "reason": "no_matching_class_level"})
 
-    stream_text = _clean(raw.get("stream", ""))
-    stream, stream_error = resolve_stream(class_level=class_level, stream_text=stream_text, academic_year=academic_year)
-    if stream_error:
-        errors.append(stream_error)
-
     admission_date = None
     admission_date_raw = _clean(raw.get("admission_date", ""))
     if admission_date_raw:
@@ -197,10 +153,6 @@ def _validate_pupil_row(raw: dict, *, school_id: str, seen_admission_numbers: se
         "date_of_birth": date_of_birth.isoformat() if date_of_birth else None,
         "sex": sex,
         "class_level_id": str(class_level.id) if class_level else None,
-        "class_level": class_level.name if class_level else class_level_name,
-        "stream": stream.name if stream else stream_text,
-        "stream_id": str(stream.id) if stream else None,
-        "academic_year_id": str(academic_year.id) if academic_year else None,
         "admission_date": admission_date.isoformat() if admission_date else None,
     }
     return normalized, errors
@@ -318,14 +270,8 @@ _VALIDATORS = {
 
 
 @transaction.atomic
-def default_academic_year():
-    """The year pupils are being joined to when none is chosen: the current one, else the newest open one."""
-    return (AcademicYear.objects.filter(is_current=True).first()
-            or AcademicYear.objects.filter(status=AcademicYear.Status.OPEN).order_by("-start_date").first())
-
-
 def parse_and_validate_csv(
-    *, entity_type: str, csv_content: str, school_id: str, actor: UserAccount, original_filename: str = "", academic_year=None
+    *, entity_type: str, csv_content: str, school_id: str, actor: UserAccount, original_filename: str = ""
 ) -> ImportBatch:
     """
     Step 1 of 2 (Part 16). Parses the file and validates every row,
@@ -363,8 +309,6 @@ def parse_and_validate_csv(
 
     validator = _VALIDATORS[entity_type]
     seen = {} if entity_type == ImportBatch.EntityType.GUARDIANS else set()
-    # Streams belong to an academic year, so pupil rows are checked against one (the chosen year, else the current one).
-    year = academic_year or (default_academic_year() if entity_type == ImportBatch.EntityType.PUPILS else None)
 
     valid_count = 0
     flagged_count = 0
@@ -373,8 +317,6 @@ def parse_and_validate_csv(
         total_rows = row_number
         if entity_type == ImportBatch.EntityType.GUARDIANS:
             normalized, errors = validator(raw_row, school_id=school_id, seen_phones=seen)
-        elif entity_type == ImportBatch.EntityType.PUPILS:
-            normalized, errors = validator(raw_row, school_id=school_id, seen_admission_numbers=seen, academic_year=year)
         else:
             normalized, errors = validator(raw_row, school_id=school_id, seen_admission_numbers=seen)
 
@@ -391,8 +333,6 @@ def parse_and_validate_csv(
 
     batch.status = ImportBatch.Status.VALIDATED
     batch.summary = {"total_rows": total_rows, "valid_count": valid_count, "flagged_count": flagged_count}
-    if year is not None and entity_type == ImportBatch.EntityType.PUPILS:
-        batch.summary.update(academic_year=str(year.id), academic_year_name=year.name)
     batch.save(update_fields=["status", "summary", "updated_at"])
 
     return batch
@@ -418,30 +358,18 @@ def commit_import_batch(*, batch: ImportBatch, actor: UserAccount, academic_year
     if batch.entity_type == ImportBatch.EntityType.PUPILS:
         if academic_year is None:
             raise ValidationError("academic_year is required to commit a pupils import.")
-        skipped = 0
         for row in rows:
             data = row.normalized_data
-            level = ClassLevel.objects.get(id=data["class_level_id"])
-            # The year is chosen again at this step, so the stream is resolved against THAT year; a row that no longer fits is
-            # flagged and left out, never placed in a stream by guesswork.
-            stream, stream_error = resolve_stream(class_level=level, stream_text=data.get("stream") or "", academic_year=academic_year)
-            if stream_error:
-                row.status = ImportRow.Status.FLAGGED
-                row.errors = list(row.errors or []) + [stream_error]
-                row.save(update_fields=["status", "errors", "updated_at"])
-                skipped += 1
-                continue
             admit_pupil(
                 school_id=batch.school_id, actor=actor, admission_number=data["admission_number"],
                 first_name=data["first_name"], last_name=data["last_name"], other_names=data["other_names"] or "",
-                sex=data["sex"] or "", academic_year=academic_year, class_level=level, stream=stream,
+                sex=data["sex"] or "", academic_year=academic_year,
+                class_level=ClassLevel.objects.get(id=data["class_level_id"]),
                 date_of_birth=data["date_of_birth"], admission_date=data["admission_date"],
             )
             row.status = ImportRow.Status.COMMITTED
             row.save(update_fields=["status", "updated_at"])
             committed_count += 1
-        if skipped:
-            batch.summary = {**(batch.summary or {}), "skipped_at_commit": skipped}
 
     elif batch.entity_type == ImportBatch.EntityType.GUARDIANS:
         for row in rows:

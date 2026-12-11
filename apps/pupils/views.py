@@ -14,7 +14,6 @@ from apps.pupils import admissions as adm
 from apps.pupils import profile as prof
 from rest_framework.parsers import MultiPartParser, JSONParser, FormParser
 from apps.pupils.letter import render_letter
-from apps.staff.assignments import teacher_scope_pupil_ids
 from apps.pupils.models import AdmissionApplication, Enrollment, Pupil, Transfer
 from apps.pupils.serializers import (
     AdmissionApplicationSerializer,
@@ -75,9 +74,7 @@ class PupilViewSet(
     serializer_class = PupilSerializer
 
     def get_queryset(self):
-        qs = Pupil.objects.all()
-        ids = teacher_scope_pupil_ids(self.request.user)
-        return qs if ids is None else qs.filter(pk__in=ids)
+        return Pupil.objects.all()
 
     def get_permissions(self):
         action_map = {"list": "view", "retrieve": "view", "update": "edit", "partial_update": "edit", "admit": "create", "bio_data": "view",
@@ -224,9 +221,7 @@ class EnrollmentViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewse
     filterset_fields = ["pupil", "stream", "class_level", "academic_year", "status"]
 
     def get_queryset(self):
-        qs = Enrollment.objects.all()
-        ids = teacher_scope_pupil_ids(self.request.user)
-        return qs if ids is None else qs.filter(pupil_id__in=ids)
+        return Enrollment.objects.all()
 
     def get_permissions(self):
         return [IsAuthenticatedWithSchool(), HasModulePermission.for_(self.module, "view")()]

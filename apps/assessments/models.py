@@ -44,8 +44,6 @@ class ExamSession(TenantScopedModel):
 
     term = models.ForeignKey("academics_structure.Term", on_delete=models.CASCADE, related_name="exam_sessions")
     name = models.CharField(max_length=100)
-    # What kind of exam set this is (Beginning, Midterm, End of term...). A result scheme counts sessions by this.
-    set_type = models.ForeignKey("assessments.ExamSetType", null=True, blank=True, on_delete=models.PROTECT, related_name="sessions")
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     status_changed_at = models.DateTimeField(null=True, blank=True)
     status_changed_by = models.ForeignKey("accounts.UserAccount", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
@@ -78,10 +76,6 @@ class Assessment(TenantScopedModel):
     date = models.DateField(null=True, blank=True)
     type_ref = models.ForeignKey("assessments.AssessmentType", null=True, blank=True, on_delete=models.PROTECT, related_name="assessments")
     session = models.ForeignKey(ExamSession, null=True, blank=True, on_delete=models.PROTECT, related_name="assessments")
-    # The subject teacher hands the mark sheet in when every pupil has a mark (or is absent / excused). Any later change
-    # to a mark takes it back, so "submitted" always means "complete as of now". See apps/assessments/flow.py.
-    submitted_at = models.DateTimeField(null=True, blank=True)
-    submitted_by = models.ForeignKey("accounts.UserAccount", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         constraints = [
@@ -152,9 +146,6 @@ class TermResult(TenantScopedModel):
         "tenancy.GradingScale", null=True, blank=True, on_delete=models.PROTECT, related_name="term_results",
         help_text="The scale that produced this grade (history: scales used by results cannot be deleted)",
     )
-    # Set when the school's result scheme built this result: which scheme, and each exam set's score that went in.
-    scheme = models.ForeignKey("assessments.ResultScheme", null=True, blank=True, on_delete=models.PROTECT, related_name="term_results")
-    set_scores = models.JSONField(default=dict, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["pupil", "subject", "term"], name="uniq_term_result")]
@@ -203,17 +194,6 @@ class ResultPolicy(TenantScopedModel):
     annual_method = models.CharField(max_length=10, choices=AnnualMethod.choices, default=AnnualMethod.AVERAGE)
     # Only used for "weighted": {"1": 30, "2": 30, "3": 40}, keyed by term sequence. Must add up to 100.
     term_weights = models.JSONField(default=dict, blank=True)
-    class PromotionBasis(models.TextChoices):
-        ANNUAL = "annual", "The year's result (the terms combined as above)"
-        LAST_TERM = "last_term", "The last term's result"
-        LAST_TERM_SET = "last_term_set", "One exam set in the last term (e.g. End of term)"
-        BEST_SET = "best_set", "Each subject's best exam set in the year"
-
-    # What promotion is decided on. The year's marks are still calculated by annual_method; this only
-    # picks which marks the minimum average and per-subject minimum are checked against.
-    promotion_basis = models.CharField(max_length=14, choices=PromotionBasis.choices, default=PromotionBasis.ANNUAL)
-    promotion_set_type = models.ForeignKey("assessments.ExamSetType", null=True, blank=True, on_delete=models.PROTECT, related_name="+",
-                                           help_text="Used when the basis is one exam set in the last term")
     promotion_min_average = models.DecimalField(max_digits=5, decimal_places=2, default=50)
     promotion_subject_min = models.DecimalField(max_digits=5, decimal_places=2, default=40, help_text="Minimum annual mark in each required subject")
     promotion_required_subjects = models.ManyToManyField("academics_structure.Subject", blank=True, related_name="+")
@@ -236,8 +216,6 @@ class AnnualResult(TenantScopedModel):
     grade_label = models.CharField(max_length=16, blank=True)
     points = models.PositiveSmallIntegerField(null=True, blank=True)
     grading_scale = models.ForeignKey("tenancy.GradingScale", null=True, blank=True, on_delete=models.PROTECT, related_name="annual_results")
-    # The mark promotion is judged on, per the school's promotion basis (equals average_score when the basis is the year's result).
-    promotion_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["pupil", "academic_year", "subject"], name="uniq_annual_result")]
@@ -288,104 +266,3 @@ class CommentPhrase(TenantScopedModel):
     min_average = models.PositiveSmallIntegerField(default=0)
     max_average = models.PositiveSmallIntegerField(default=100)
     text = models.CharField(max_length=300)
-
-
-class RemarkRequest(TenantScopedModel):
-    """A request to change one mark after its term is closed. The only door into a closed term's marks."""
-
-    class Status(models.TextChoices):
-        REQUESTED = "requested", "Requested"
-        APPROVED = "approved", "Approved"
-        REJECTED = "rejected", "Rejected"
-
-    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="remark_requests")
-    pupil = models.ForeignKey("pupils.Pupil", on_delete=models.CASCADE, related_name="remark_requests")
-    old_score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    new_score = models.DecimalField(max_digits=6, decimal_places=2)
-    reason = models.TextField()
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
-    requested_by = models.ForeignKey("accounts.UserAccount", on_delete=models.PROTECT, related_name="+")
-    decided_by = models.ForeignKey("accounts.UserAccount", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    decided_at = models.DateTimeField(null=True, blank=True)
-    decision_note = models.TextField(blank=True)
-
-    class Meta:
-        ordering = ["-created_at"]
-
-
-class ExamSetType(TenantScopedModel):
-    """
-    A component of the term result: an exam set the school runs each term (Beginning of term, Midterm, End of term)
-    or the term's continuous assessment. A result scheme says how much each component counts.
-    """
-
-    class Kind(models.TextChoices):
-        EXAM = "exam", "Exam set"
-        CONTINUOUS = "continuous", "Continuous assessment"
-
-    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.EXAM)
-    name = models.CharField(max_length=60)
-    sequence = models.PositiveSmallIntegerField(default=1)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["school", "name"], name="uniq_exam_set_type_name")]
-        ordering = ["sequence", "name"]
-
-    def __str__(self) -> str:
-        return self.name
-
-
-class ResultScheme(TenantScopedModel):
-    """
-    How a term's result is built from its exam sets. A school can have a default scheme and a different one
-    per class level; the one in force is the most specific whose effective date has arrived.
-    """
-
-    class Method(models.TextChoices):
-        WEIGHTED = "weighted", "Weighted by percentage"
-        AVERAGE = "average", "Average of the sets"
-        BEST_N = "best_n", "Average of the best N sets"
-
-    class MissingRule(models.TextChoices):
-        RESCALE = "rescale", "Ignore a set that was not sat and rescale the rest"
-        ZERO = "zero", "Count a set that was not sat as zero"
-
-    name = models.CharField(max_length=100)
-    class_level = models.ForeignKey("academics_structure.ClassLevel", null=True, blank=True, on_delete=models.CASCADE, related_name="result_schemes",
-                                    help_text="Empty = the school-wide default")
-    effective_from = models.DateField(null=True, blank=True)
-    method = models.CharField(max_length=10, choices=Method.choices, default=Method.WEIGHTED)
-    best_n = models.PositiveSmallIntegerField(null=True, blank=True)
-    missing_rule = models.CharField(max_length=10, choices=MissingRule.choices, default=MissingRule.RESCALE)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ["class_level_id", "-effective_from", "name"]
-
-    def __str__(self) -> str:
-        return self.name
-
-
-class ResultSchemeComponent(TenantScopedModel):
-    scheme = models.ForeignKey(ResultScheme, on_delete=models.CASCADE, related_name="components")
-    set_type = models.ForeignKey(ExamSetType, on_delete=models.PROTECT, related_name="scheme_components")
-    weight_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
-    included = models.BooleanField(default=True, help_text="Untick to leave this set out of the result entirely")
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["scheme", "set_type"], name="uniq_scheme_component")]
-
-
-class SetResult(TenantScopedModel):
-    """One pupil's score in one subject for one exam set (0-100), the layer between marks and the term result."""
-
-    pupil = models.ForeignKey("pupils.Pupil", on_delete=models.CASCADE, related_name="set_results")
-    subject = models.ForeignKey("academics_structure.Subject", on_delete=models.CASCADE, related_name="+")
-    session = models.ForeignKey(ExamSession, on_delete=models.CASCADE, related_name="set_results")
-    term = models.ForeignKey("academics_structure.Term", on_delete=models.CASCADE, related_name="+")
-    score = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    missing_marks = models.PositiveSmallIntegerField(default=0)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["pupil", "subject", "session"], name="uniq_set_result")]

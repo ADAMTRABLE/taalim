@@ -73,7 +73,7 @@ class FeesAndPaymentsTestCase(TestCase):
 
         self.pupil = admit_pupil(
             school_id=str(self.school.id), actor=self.admin, admission_number="A-001",
-            first_name="Grace", last_name="Auma", academic_year=self.year, admission_date=__import__('datetime').date(2026, 2, 1), class_level=self.p5,
+            first_name="Grace", last_name="Auma", academic_year=self.year, class_level=self.p5,
         )
 
     def tearDown(self):
@@ -448,7 +448,7 @@ class Phase6RLSIsolationTests(TestCase):
         fee_structure.items.create(school=self.school_a, name="Tuition", amount_minor_units=100_000)
         pupil = admit_pupil(
             school_id=str(self.school_a.id), actor=admin, admission_number="A-001",
-            first_name="Grace", last_name="Auma", academic_year=year, admission_date=__import__('datetime').date(2026, 2, 1), class_level=p5,
+            first_name="Grace", last_name="Auma", academic_year=year, class_level=p5,
         )
         generate_invoices_for_term(fee_structure=fee_structure, actor=admin)
 
@@ -479,7 +479,7 @@ class Phase6RLSIsolationTests(TestCase):
         fs_a.items.create(school=self.school_a, name="Tuition", amount_minor_units=100_000)
         pupil_a = admit_pupil(
             school_id=str(self.school_a.id), actor=admin_a, admission_number="A-001",
-            first_name="Grace", last_name="Auma", academic_year=year_a, admission_date=__import__('datetime').date(2026, 2, 1), class_level=p5_a,
+            first_name="Grace", last_name="Auma", academic_year=year_a, class_level=p5_a,
         )
         generate_invoices_for_term(fee_structure=fs_a, actor=admin_a)
         payment_a = record_payment(pupil=pupil_a, amount_minor_units=100_000, method=Payment.Method.CASH, actor=bursar_a)
@@ -505,7 +505,7 @@ class Phase6RLSIsolationTests(TestCase):
         fs_b.items.create(school=self.school_b, name="Tuition", amount_minor_units=100_000)
         pupil_b = admit_pupil(
             school_id=str(self.school_b.id), actor=admin_b, admission_number="B-001",
-            first_name="Peter", last_name="Okumu", academic_year=year_b, admission_date=__import__('datetime').date(2026, 2, 1), class_level=p5_b,
+            first_name="Peter", last_name="Okumu", academic_year=year_b, class_level=p5_b,
         )
         generate_invoices_for_term(fee_structure=fs_b, actor=admin_b)
         payment_b = record_payment(pupil=pupil_b, amount_minor_units=100_000, method=Payment.Method.CASH, actor=bursar_b)

@@ -39,7 +39,7 @@ class FeeStructureViewSet(viewsets.ModelViewSet):
         action_map = {
             "list": "view", "retrieve": "view", "create": "create",
             "update": "edit", "partial_update": "edit", "destroy": "delete",
-            "publish": "edit", "generate_invoices": "edit",
+            "publish": "approve", "generate_invoices": "approve",
             "add_item": "edit", "remove_item": "edit",
         }
         module_action = action_map.get(self.action, "edit")

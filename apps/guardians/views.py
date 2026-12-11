@@ -3,8 +3,6 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.views import APIView
-from drf_spectacular.types import OpenApiTypes
 
 from apps.core.permissions import HasModulePermission, IsAuthenticatedWithSchool
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -119,37 +117,3 @@ class ParentRequestViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, vie
         except DjangoValidationError as e:
             raise drf_serializers.ValidationError({"detail": " ".join(e.messages)})
         return Response({"username": out.get("username", ""), "password": out.get("password", ""), "status": req.status})
-
-
-class FeedbackReplySerializer(drf_serializers.Serializer):
-    reply = drf_serializers.CharField()
-
-
-class FeedbackListView(APIView):
-    """Staff inbox of parent comments; each role sees only the topics it handles."""
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    @extend_schema(responses=OpenApiTypes.OBJECT, operation_id="parent_feedback_inbox")
-    def get(self, request):
-        from apps.guardians import feedback as fbk
-        qs = fbk.visible_to(request.user)
-        if request.query_params.get("unanswered") == "1":
-            qs = qs.filter(reply="")
-        return Response([fbk.row(f) for f in qs[:200]])
-
-
-class FeedbackReplyView(APIView):
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    @extend_schema(request=FeedbackReplySerializer, responses=OpenApiTypes.OBJECT, operation_id="parent_feedback_reply")
-    def post(self, request, pk):
-        from django.core.exceptions import ValidationError as DV
-        from apps.guardians import feedback as fbk
-        from apps.guardians.models import ParentFeedback
-        s = FeedbackReplySerializer(data=request.data); s.is_valid(raise_exception=True)
-        fb = get_object_or_404(fbk.visible_to(request.user), pk=pk)
-        try:
-            fbk.reply(actor=request.user, fb=fb, text=s.validated_data["reply"])
-        except DV as e:
-            raise drf_serializers.ValidationError({"detail": " ".join(e.messages)})
-        return Response(fbk.row(ParentFeedback.objects.select_related("pupil", "guardian", "replied_by").get(pk=fb.pk)))

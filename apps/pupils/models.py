@@ -107,18 +107,9 @@ class Enrollment(TenantScopedModel):
         indexes = [models.Index(fields=["school", "pupil", "academic_year"])]
         ordering = ["-start_date"]
 
-    def save(self, *args, **kwargs):
-        # The class is always stored; a stream only refines it.
-        if self.stream_id and not self.class_level_id:
-            self.class_level_id = self.stream.class_level_id
-        super().save(*args, **kwargs)
-
-    @property
-    def label(self) -> str:
-        return self.stream.label if self.stream_id else (self.class_level.name if self.class_level_id else "")
-
     def __str__(self) -> str:
-        return f"{self.pupil.full_name} @ {self.label} ({self.academic_year.name})"
+        placement = self.stream_id and str(self.stream) or str(self.class_level)
+        return f"{self.pupil.full_name} @ {placement} ({self.academic_year.name})"
 
 
 class AdmissionApplication(TenantScopedModel):

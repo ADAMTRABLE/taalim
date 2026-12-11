@@ -1,7 +1,7 @@
 from django.db import transaction
-from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, viewsets
+from django.db.models import Q
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.audit import log_change
-from apps.core.permissions import IsStaffUser, IsAuthenticatedWithSchool, IsPlatformSuperAdmin, IsSchoolAdmin
+from apps.core.permissions import IsAuthenticatedWithSchool, IsPlatformSuperAdmin, IsSchoolAdmin
 from apps.tenancy.models import Campus, GradingBand, GradingScale, School, SchoolConfig
 from apps.tenancy.serializers import (
     OPTIONAL_MODULES,
@@ -17,68 +17,98 @@ from apps.tenancy.serializers import (
     CampusSerializer,
     GradingBandSerializer,
     GradingScaleSerializer,
+    SchoolOverviewSerializer,
+    SchoolProvisionSerializer,
     SchoolSerializer,
+    SchoolSessionSerializer,
+    SchoolStatusSerializer,
     scale_is_frozen,
 )
+from apps.tenancy.services import issue_school_session, platform_overview, set_school_status
 
 
 class SchoolViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
     """
-    Platform-admin-only provisioning surface (Phase 1 Definition of
-    Done: "a school can be provisioned and an admin can log in").
-    `School` rows are not tenant-scoped by definition (it IS the
-    tenant) so this view manually restricts the queryset instead of
-    relying on TenantScopedManager.
+    The schools list. For a Platform Super Administrator this is the home screen: every school on the
+    platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+    Every school is its own independent tenant — this view is the only place the platform administrator sees
+    them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+
+    Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+    the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
     """
 
-    serializer_class = SchoolSerializer
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_serializer_class(self):
+        return SchoolProvisionSerializer if self.action == "create" else SchoolSerializer
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ("create", "partial_update", "enter", "set_status", "platform_overview"):
             return [IsPlatformSuperAdmin()]
-        return [IsStaffUser()]
+        return [IsAuthenticated()]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("search", str, description="Part of a school's name or code."),
+            OpenApiParameter("status", str, description="active, suspended or archived."),
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_platform_super_admin:
-            return School.objects.all()
-        # Ordinary users only ever see their own school.
-        return School.objects.filter(id=user.school_id)
+        if not user.is_platform_super_admin:
+            # Ordinary users only ever see their own school.
+            return School.objects.filter(id=user.school_id).select_related("config")
 
-    def create(self, request, *args, **kwargs):
-        """Provision a school and, when `admin` is given, its first School Administrator, in one step."""
-        from django.core.exceptions import ValidationError as DjangoValidationError
+        queryset = School.objects.all().select_related("config")
+        search = (self.request.query_params.get("search") or "").strip()
+        if search:
+            queryset = queryset.filter(Q(name__icontains=search) | Q(short_code__icontains=search))
+        status_filter = self.request.query_params.get("status")
+        if status_filter in School.Status.values:
+            queryset = queryset.filter(status=status_filter)
+        return queryset
 
-        from apps.core import platform_services
-        from apps.core.audit import log_platform_change
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
 
-        serializer = self.get_serializer(data=request.data)
+    @extend_schema(request=None, responses=SchoolOverviewSerializer)
+    @action(detail=False, methods=["get"], url_path="platform-overview")
+    def platform_overview(self, request):
+        """Headline numbers across the whole platform, and one row of counts per school."""
+        return Response(platform_overview())
+
+    @extend_schema(request=SchoolStatusSerializer, responses=SchoolSerializer)
+    @action(detail=True, methods=["post"], url_path="set-status")
+    def set_status(self, request, pk=None):
+        """Suspend, reactivate or archive a school. Takes effect on the school's very next request."""
+        school = self.get_object()
+        serializer = SchoolStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        admin_data = serializer.validated_data.get("admin")
-        try:
-            with transaction.atomic():
-                school = serializer.save()
-                SchoolConfig.objects.create(school=school)
-                first_admin, temporary_password = (None, "")
-                if admin_data:
-                    first_admin, temporary_password = platform_services.create_first_admin(school=school, **admin_data)
-                log_platform_change(
-                    actor=request.user, action="create_school", subject="school", record_id=school.id, school_id=str(school.id),
-                    new_value={"name": school.name, "short_code": school.short_code,
-                               "first_admin": first_admin.username_or_phone if first_admin else None},
-                    note="School provisioned by the platform administrator",
-                )
-        except DjangoValidationError as exc:
-            raise DRFValidationError({"admin": exc.messages})
-        body = dict(SchoolSerializer(school, context=self.get_serializer_context()).data)
-        if first_admin:
-            body["first_admin"] = {"username_or_phone": first_admin.username_or_phone, "temporary_password": temporary_password or None}
-        return Response(body, status=201)
+        set_school_status(actor=request.user, school=school, new_status=serializer.validated_data["status"])
+        return Response(SchoolSerializer(school).data)
+
+    @extend_schema(request=None, responses=SchoolSessionSerializer)
+    @action(detail=True, methods=["post"], url_path="enter")
+    def enter(self, request, pk=None):
+        """
+        Opens this school for the platform administrator. Returns a token pair that works like the school
+        administrator's own sign-in, but only for this one school — set up its academic years, classes, staff
+        and so on from the normal screens. The platform token is untouched, so the app can go back to the list.
+        """
+        school = self.get_object()
+        if school.status == School.Status.ARCHIVED:
+            return Response({"detail": "This school is archived and cannot be opened."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(issue_school_session(actor=request.user, school=school))
 
 
 class MySchoolView(APIView):
@@ -87,23 +117,10 @@ class MySchoolView(APIView):
     permission_classes = [IsAuthenticatedWithSchool]
 
     def get(self, request):
-        if request.user.is_platform_super_admin and not request.user.school_id:
-            return Response({"detail": "Platform admins are not scoped to a single school. Open a school first."}, status=400)
+        if not request.user.school_id:
+            return Response({"detail": "Platform admins are not scoped to a single school."}, status=400)
         school = School.objects.get(id=request.user.school_id)
         return Response(SchoolSerializer(school).data)
-
-
-class SetupStatusView(APIView):
-    """`GET /schools/me/setup-status/` — what the school still has to set up (warnings shown until done)."""
-
-    permission_classes = [IsAuthenticatedWithSchool]
-
-    @extend_schema(responses=OpenApiTypes.OBJECT, operation_id="school_setup_status")
-    def get(self, request):
-        from apps.tenancy import setup_status
-        if request.user.is_platform_super_admin and not request.user.school_id:
-            return Response({"detail": "Platform admins are not scoped to a single school. Open a school first."}, status=400)
-        return Response(setup_status.build(request.user.school_id))
 
 
 class MyFeaturesView(APIView):
@@ -128,8 +145,8 @@ class MyFeaturesView(APIView):
 
     @extend_schema(request=FeatureTogglesSerializer, responses=FeatureTogglesSerializer)
     def patch(self, request):
-        if request.user.is_platform_super_admin and not request.user.school_id:
-            return Response({"detail": "Platform admins are not scoped to a single school. Open a school first."}, status=400)
+        if not request.user.school_id:
+            return Response({"detail": "Platform admins are not scoped to a single school."}, status=400)
         serializer = FeatureTogglesSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         config, _ = SchoolConfig.objects.get_or_create(school_id=request.user.school_id)

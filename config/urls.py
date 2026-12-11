@@ -1,11 +1,18 @@
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.views import TenantScopedTokenObtainPairView
 
+def healthz(_request):
+    """Render's health check. Deliberately touches nothing (no DB, no auth) so it answers instantly."""
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
+    path("healthz/", healthz, name="healthz"),
     # Django Admin is platform-engineering-only per Part 10 — never exposed
     # to schools. Restrict at the infrastructure layer (VPN/IP allowlist)
     # in production; this URL is unauthenticated-reachable in dev only.
@@ -24,7 +31,6 @@ urlpatterns = [
     path("api/v1/fees/", include("apps.fees.urls")),
     path("api/v1/payments/", include("apps.payments.urls")),
     path("api/v1/reports/", include("apps.reporting.urls")),
-    path("api/v1/admin/", include("apps.accounts.admin_urls")),
     path("api/v1/finance/", include("apps.payments.finance_urls")),
     path("api/v1/communication/", include("apps.communication.urls")),
     path("api/v1/imports/", include("apps.imports.urls")),
@@ -34,9 +40,6 @@ urlpatterns = [
     path("api/v1/transport/", include("apps.transport.urls")),
     path("api/v1/library/", include("apps.library.urls")),
     path("api/v1/inventory/", include("apps.inventory.urls")),
-    path("api/v1/platform/", include("apps.core.platform_urls")),
-    path("api/v1/platform/approvals/", include("apps.approvals.platform_urls")),
-    path("api/v1/approvals/", include("apps.approvals.urls")),
     path("api/v1/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/v1/docs/",

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
 
 from apps.accounts.models import UserAccount
 from apps.core.audit import log_change
@@ -48,16 +47,12 @@ def generate_invoices_for_term(*, fee_structure: FeeStructure, actor: UserAccoun
     """
     if fee_structure.status != FeeStructure.Status.PUBLISHED:
         raise ValidationError("Cannot generate invoices from a draft fee structure — publish it first.")
-    if fee_structure.term.status == "closed" and actor.role not in (UserAccount.Role.BURSAR, UserAccount.Role.SCHOOL_ADMIN):
-        raise ValidationError(f"{fee_structure.term.name} is closed. Only the bursar can add invoices to a closed term.")
 
     enrollment_filter = {"academic_year": fee_structure.academic_year, "status": Enrollment.Status.ACTIVE}
     if fee_structure.class_level_id:
         enrollment_filter["class_level"] = fee_structure.class_level
 
     pupils = Pupil.objects.filter(enrollments__in=Enrollment.objects.filter(**enrollment_filter)).distinct()
-    # A pupil admitted after a term ended never owes for it: new admissions start with the current term's bill.
-    pupils = pupils.filter(Q(admission_date__isnull=True) | Q(admission_date__lte=fee_structure.term.end_date))
     fee_items = list(fee_structure.items.all())
 
     invoices = []

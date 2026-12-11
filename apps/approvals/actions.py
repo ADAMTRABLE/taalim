@@ -11,7 +11,10 @@ def _publish(payload, requester):
     term = Term.objects.get(id=payload["term"])
     stream = Stream.objects.get(id=payload["stream"]) if payload.get("stream") else None
     level = ClassLevel.objects.get(id=payload["class_level"]) if payload.get("class_level") else None
-    return publish_report_cards(term=term, actor=requester, stream=stream, class_level=level, allow_incomplete=payload.get("allow_incomplete", False))
+    from apps.assessments.models import ReportLayout
+
+    layout = ReportLayout.objects.filter(id=payload["layout"]).first() if payload.get("layout") else None
+    return publish_report_cards(term=term, actor=requester, stream=stream, class_level=level, allow_incomplete=payload.get("allow_incomplete", False), layout=layout)
 
 
 def _reopen_session_precheck(payload, requester):

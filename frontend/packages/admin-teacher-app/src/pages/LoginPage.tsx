@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { login as loginRequest, type LoginError } from "@sms/shared";
 import { useAuthStore } from "../lib/authStore";
-import { decodeJwtClaims } from "../lib/jwt";
 import { pendingQueuedCount } from "../lib/offline/pending";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
@@ -12,7 +11,6 @@ export function LoginPage() {
   const setTokens = useAuthStore((s) => s.setTokens);
 
   const [school, setSchool] = useState("");
-  const [platform, setPlatform] = useState(false);
   const [usernameOrPhone, setUsernameOrPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -22,22 +20,13 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!platform && !school.trim()) {
-      setError("Enter your school code.");
-      return;
-    }
     setIsSubmitting(true);
     try {
       const tokens = await loginRequest(API_BASE_URL, {
         username_or_phone: usernameOrPhone,
         password,
-        school: platform ? undefined : school.trim(),
+        school: school.trim() || undefined,
       });
-      const role = decodeJwtClaims(tokens.access)?.role;
-      if (role === "parent" || role === "pupil") {
-        setError("This sign-in is for school staff. Parents and guardians please use the parent app.");
-        return;
-      }
       setTokens(tokens);
       navigate("/", { replace: true });
     } catch (err) {
@@ -129,10 +118,7 @@ export function LoginPage() {
           </div>
 
           <p className="text-xs text-ink/50 mt-6 text-center">
-            <label className="inline-flex items-center gap-2">
-              <input type="checkbox" checked={platform} onChange={(e) => setPlatform(e.target.checked)} />
-              I am the platform administrator (no school code)
-            </label>
+            Platform administrator? Leave the school code blank.
           </p>
         </div>
       </div>

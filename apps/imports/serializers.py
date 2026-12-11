@@ -28,7 +28,6 @@ class UploadImportSerializer(serializers.Serializer):
     entity_type = serializers.ChoiceField(choices=ImportBatch.EntityType.choices)
     csv_content = serializers.CharField(trim_whitespace=False)
     original_filename = serializers.CharField(required=False, allow_blank=True, default="")
-    academic_year = serializers.UUIDField(required=False, allow_null=True, help_text="Streams are checked against this year (pupils import). Defaults to the current year.")
 
 
 class CommitImportSerializer(serializers.Serializer):

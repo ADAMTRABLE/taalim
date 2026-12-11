@@ -19,7 +19,19 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "insecure-dev-key-do-not-use-in-prod")
 DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+
+# --- Render hosting ------------------------------------------------------
+# Render sets RENDER=true and RENDER_EXTERNAL_HOSTNAME on every web service.
+IS_RENDER = os.environ.get("RENDER") == "true"
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+
+if not DEBUG and SECRET_KEY == "insecure-dev-key-do-not-use-in-prod":
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY when DJANGO_DEBUG is not True.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -44,7 +56,6 @@ INSTALLED_APPS = [
     "apps.parent_portal",
     "apps.timetable",
     "apps.assessments",
-    "apps.approvals",
     "apps.attendance",
     "apps.fees",
     "apps.payments",
@@ -62,6 +73,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.gzip.GZipMiddleware",  # a 3,000-row import preview is ~1.5 MB of JSON; compresses ~10x
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves /static/ (Django admin, Swagger UI) in production
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -99,27 +111,37 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Security (Part 9). This connection is the ordinary tenant-scoped
 # application role — it must NOT be a Postgres superuser/BYPASSRLS role,
 # or RLS policies would be silently skipped.
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.db.backends.postgresql",
-#         "NAME": os.environ.get("POSTGRES_DB", "sms_dev"),
-#         "USER": os.environ.get("POSTGRES_USER", "sms_dev"),
-#         "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "sms_dev_pw"),
-#         "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
-#         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-#     }
-# }
-
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("POSTGRES_DB", "sms_dev"),
-        "USER": os.environ.get("POSTGRES_USER", "postgres"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "newpassword"),
+        "USER": os.environ.get("POSTGRES_USER", "sms_dev"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "sms_dev_pw"),
         "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
     }
 }
+
+# Hosting platforms (Render) hand over one connection string. When present it wins over the POSTGRES_* variables.
+# Keep CONN_MAX_AGE at 0: apps/core/db.py sets the RLS tenant on a session-level variable, which is only safe
+# when a connection is not reused between requests.
+_database_url = os.environ.get("DATABASE_URL")
+if _database_url:
+    from urllib.parse import parse_qs, unquote, urlparse
+
+    _u = urlparse(_database_url)
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(_u.path.lstrip("/")),
+        "USER": unquote(_u.username or ""),
+        "PASSWORD": unquote(_u.password or ""),
+        "HOST": _u.hostname or "localhost",
+        "PORT": str(_u.port or 5432),
+        "CONN_MAX_AGE": 0,
+    }
+    _qs = parse_qs(_u.query)
+    if "sslmode" in _qs:
+        DATABASES["default"]["OPTIONS"] = {"sslmode": _qs["sslmode"][0]}
 
 # Sign-in lockout (apps/accounts/lockout.py)
 LOGIN_MAX_FAILURES = 5
@@ -148,6 +170,11 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 # Domain models define explicit UUID primary keys per Stage 2, Assumption 14.
 # This default only applies to any model that doesn't override `pk`.
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -158,7 +185,7 @@ REST_FRAMEWORK = {
         "apps.accounts.authentication.TenantScopedJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
-        "apps.core.permissions.IsStaffUser",
+        "rest_framework.permissions.IsAuthenticated",
     ),
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
@@ -177,8 +204,7 @@ REST_FRAMEWORK = {
 
 # The full test suite logs in a few hundred times from one address inside one process, which would trip
 # the real per-hour anonymous limit part-way through. Only while running tests is the limit lifted.
-# Load tests (scripts/loadtest_run.py) push one account far past the per-hour limit; never set this in production.
-if "test" in sys.argv[1:2] or os.environ.get("LOADTEST_NO_THROTTLE") == "1":
+if "test" in sys.argv[1:2]:
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"user": "100000/hour", "anon": "100000/hour"}
 
 SIMPLE_JWT = {
@@ -194,10 +220,6 @@ SIMPLE_JWT = {
     # context is available from the token itself (Part 9, layer 4) —
     # see apps.accounts.serializers.TenantScopedTokenObtainPairSerializer.
 }
-
-# How long a platform administrator stays inside a school they opened ("Open" on the Platform page). Short on purpose:
-# the session ends by itself, and every open is recorded in the platform audit log and in the school's own.
-SUPPORT_SESSION_MINUTES = int(os.environ.get("SUPPORT_SESSION_MINUTES", 60))
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Ugandan Primary School Management System API",
@@ -237,7 +259,19 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
-# Rate limits (login, per-user) count in the cache. The default in-process cache is per worker, so with several workers
-# or servers each one counts separately; point every worker at one shared Redis when REDIS_URL is set.
-if os.environ.get("REDIS_URL") and "test" not in sys.argv[1:2]:
-    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"]}}
+# --- Production hardening (only when DEBUG is off) -----------------------
+# Render terminates TLS at its proxy and forwards plain HTTP with X-Forwarded-Proto.
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
+if _render_host:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "True") == "True"
+    SECURE_REDIRECT_EXEMPT = [r"^healthz/?$"]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", 0))  # raise once HTTPS is confirmed working
+    SECURE_CONTENT_TYPE_NOSNIFF = True

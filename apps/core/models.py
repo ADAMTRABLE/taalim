@@ -143,7 +143,6 @@ class PermissionFlag(models.Model):
         TRANSPORT = "transport", "Transport"
         LIBRARY = "library", "Library"
         INVENTORY = "inventory", "Inventory"
-        APPROVALS = "approvals", "Approvals"
 
     class Action(models.TextChoices):
         VIEW = "view", "View"
@@ -185,80 +184,3 @@ class CustomRole(TenantScopedModel):
 
     def has_permission(self, module: str, action: str) -> bool:
         return self.permissions.filter(module=module, action=action).exists()
-
-
-class PlatformRole(TimeStampedModel):
-    """
-    A role the PLATFORM administrator composes from permission flags (e.g. "Exams Officer").
-    Unlike CustomRole it belongs to no school: it is defined once, then schools attach it to staff
-    accounts. A user's effective permissions are: their built-in role's grants (after any platform
-    overrides), plus this role's flags, plus any school CustomRole.
-    """
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField(max_length=100, unique=True)
-    description = models.CharField(max_length=300, blank=True)
-    permissions = models.ManyToManyField(PermissionFlag, related_name="platform_roles", blank=True)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self) -> str:
-        return self.name
-
-    def has_permission(self, module: str, action: str) -> bool:
-        return self.is_active and self.permissions.filter(module=module, action=action).exists()
-
-
-class RolePermissionOverride(TimeStampedModel):
-    """
-    The platform administrator widening (GRANT) or narrowing (REVOKE) a BUILT-IN role, either for every
-    school (school is null) or for one school. Built-in defaults stay in code as the starting point;
-    these rows are applied on top of them, global first, then the school's own.
-    """
-
-    class Effect(models.TextChoices):
-        GRANT = "grant", "Grant"
-        REVOKE = "revoke", "Revoke"
-
-    role = models.CharField(max_length=32)
-    school = models.ForeignKey("tenancy.School", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
-    module = models.CharField(max_length=32, choices=PermissionFlag.Module.choices)
-    action = models.CharField(max_length=16, choices=PermissionFlag.Action.choices)
-    effect = models.CharField(max_length=8, choices=Effect.choices)
-    note = models.CharField(max_length=300, blank=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=["role", "module", "action"], condition=models.Q(school__isnull=True), name="uniq_role_override_global"),
-            models.UniqueConstraint(fields=["role", "school", "module", "action"], condition=models.Q(school__isnull=False), name="uniq_role_override_school"),
-        ]
-        ordering = ["role", "module", "action"]
-
-    def __str__(self) -> str:
-        return f"{self.effect} {self.module}.{self.action} on {self.role}"
-
-
-class PlatformAuditLog(models.Model):
-    """
-    History of what the platform administrator changed (roles, permission overrides, approval switches).
-    core.AuditLog cannot hold these: its row-level policy only admits rows tied to the school whose
-    session wrote them, so all-schools changes would be rejected. This table has no such policy; only
-    platform code writes it, and only the platform administrator reads it.
-    """
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    school = models.ForeignKey("tenancy.School", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    action = models.CharField(max_length=16)
-    subject = models.CharField(max_length=100)
-    record_id = models.CharField(max_length=100)
-    previous_value = models.JSONField(null=True, blank=True)
-    new_value = models.JSONField(null=True, blank=True)
-    note = models.CharField(max_length=300, blank=True)
-    occurred_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-occurred_at"]
-        indexes = [models.Index(fields=["subject", "record_id"]), models.Index(fields=["school", "occurred_at"])]

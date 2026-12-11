@@ -33,23 +33,19 @@ def build_template(assessment: Assessment) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Marks"
-    ws.append(["Admission number", "Pupil name", "Class", "Stream", f"Mark (out of {assessment.max_score})"])
+    ws.append(["Admission number", "Pupil", f"Mark (out of {assessment.max_score})"])
     existing = {s.pupil_id: s for s in AssessmentScore.objects.filter(assessment=assessment)}
-    placed = _placements(assessment)
     for p in roster(assessment):
         s = existing.get(p.id)
         cell = "" if not s else (float(s.score) if s.status == "present" else ("AB" if s.status == "absent" else "EX"))
-        class_name, stream = placed.get(p.id, ("", None))
-        ws.append([p.admission_number, p.full_name, class_name, stream.name if stream else NO_STREAM, cell])
-    for col, width in zip("ABCDE", (20, 32, 12, 16, 20)):
-        ws.column_dimensions[col].width = width
+        ws.append([p.admission_number, p.full_name, cell])
+    ws.column_dimensions["A"].width = 20; ws.column_dimensions["B"].width = 32; ws.column_dimensions["C"].width = 20
     help_ws = wb.create_sheet("How to fill")
     for line in [
         f"{assessment.name} - {assessment.subject.name} - {assessment.term.name}",
         f"Enter each pupil's mark in the Mark column, out of {assessment.max_score}.",
         "Write AB for a pupil who was absent (counts as 0). Write EX for an excused pupil (left out of the result).",
         "Leave the cell empty if the mark is not available yet. Do not change the admission numbers.",
-        "Class and Stream are filled in for you and are checked on upload: a row whose class or stream does not match is rejected, so nothing is saved by mistake.",
     ]:
         help_ws.append([line])
     help_ws.column_dimensions["A"].width = 100
@@ -73,33 +69,6 @@ def _read_rows(filename: str, data: bytes) -> list[list]:
     raise ValidationError("Upload an Excel (.xlsx) or CSV file.")
 
 
-NO_STREAM = "No Stream"
-
-
-def _placements(assessment: Assessment) -> dict:
-    """Every actively enrolled pupil's class name and stream for the assessment's year: {pupil_id: (class name, Stream | None)}."""
-    rows = Enrollment.objects.filter(academic_year=assessment.term.academic_year, status=Enrollment.Status.ACTIVE).select_related("class_level", "stream__class_level")
-    return {e.pupil_id: ((e.class_level.name if e.class_level_id else (e.stream.class_level.name if e.stream_id else "")), e.stream if e.stream_id else None) for e in rows}
-
-
-def _stream_text(stream) -> str:
-    return stream.name if stream else NO_STREAM
-
-
-def _same_stream(cell: str, stream) -> bool:
-    """Does the spreadsheet's Stream cell name this stream? "East" and "P1 - East" both do; "No Stream" or a dash means none."""
-    text = (cell or "").strip().lower()
-    if stream is None:
-        return text in {"", "no stream", "none", "-", "n/a"}
-    return text in {stream.name.strip().lower(), stream.label.strip().lower()}
-
-
-def _optional_columns(header: list) -> tuple[int | None, int | None]:
-    lowered = [str(h or "").strip().lower() for h in header]
-    pick = lambda word: next((i for i, h in enumerate(lowered) if h == word or h.startswith(word + " ")), None)
-    return pick("class"), pick("stream")
-
-
 def _find_columns(header: list) -> tuple[int, int]:
     lowered = [str(h or "").strip().lower() for h in header]
     adm = next((i for i, h in enumerate(lowered) if "admission" in h), None)
@@ -111,58 +80,30 @@ def _find_columns(header: list) -> tuple[int, int]:
 
 def preview(*, assessment: Assessment, filename: str, data: bytes, actor, reason: str = "") -> dict:
     """Check every row against the class and the rules. Nothing is saved."""
-    assert_can_enter(actor=actor, assessment=assessment, reason=reason)
+    assert_can_enter(actor=actor, assessment=assessment)
     assert_session_allows(actor=actor, assessment=assessment, reason=reason)
     rows = _read_rows(filename, data)
     if not rows:
         raise ValidationError("The file is empty.")
     adm_i, mark_i = _find_columns(rows[0])
-    class_i, stream_i = _optional_columns(rows[0])  # an older sheet without these columns is still accepted
     body = rows[1:]
     if len(body) > MAX_ROWS:
         raise ValidationError(f"The file has more than {MAX_ROWS} rows.")
 
     by_adm = {p.admission_number.strip().lower(): p for p in roster(assessment)}
-    placed = _placements(assessment)
-    everyone = {p.admission_number.strip().lower(): p for p in Pupil.objects.filter(id__in=placed.keys())}
-    level = assessment.class_level or (assessment.stream.class_level if assessment.stream_id else None)
-    level_name = level.name if level else ""
     existing = {s.pupil_id: s for s in AssessmentScore.objects.filter(assessment=assessment)}
     seen: set = set()
     out = []
     for n, raw in enumerate(body, start=2):
-        width = max(i for i in (adm_i, mark_i, class_i, stream_i) if i is not None) + 1
-        cells = list(raw) + [None] * (width - len(raw))
-        text = lambda i: "" if i is None or cells[i] is None else str(cells[i]).strip()
-        adm = text(adm_i)
-        mark_text = text(mark_i)
-        up_class, up_stream = text(class_i), text(stream_i)
+        cells = list(raw) + [None] * (max(adm_i, mark_i) + 1 - len(raw))
+        adm = str(cells[adm_i] if cells[adm_i] is not None else "").strip()
+        mark_text = str(cells[mark_i]).strip() if cells[mark_i] is not None else ""
         if not adm and not mark_text:
             continue
-        row = {"row": n, "admission_number": adm, "pupil_name": "", "class_name": "", "stream_name": "", "uploaded_class": up_class,
-               "uploaded_stream": up_stream, "mark": mark_text, "action": "", "status": "", "score": None, "error": ""}
+        row = {"row": n, "admission_number": adm, "pupil_name": "", "mark": mark_text, "action": "", "status": "", "score": None, "error": ""}
         pupil = by_adm.get(adm.lower())
-        elsewhere = None if pupil else everyone.get(adm.lower())
-        if pupil:
-            row["class_name"], stream = placed.get(pupil.id, ("", None))
-            row["stream_name"] = _stream_text(stream)
-        if not pupil and elsewhere:
-            # Enrolled, but in another stream or class: say exactly where, instead of "not in this class".
-            there_class, there_stream = placed.get(elsewhere.id, ("", None))
-            where = f"{there_class} {there_stream.name}".strip() if there_stream else (there_class or "another class")
-            here = f"{level_name} {assessment.stream.name}".strip() if assessment.stream_id else level_name
-            row.update(pupil_name=elsewhere.full_name, class_name=there_class, stream_name=_stream_text(there_stream), action="error",
-                       error=f"Pupil belongs to {where}, but this assessment is for {here}.")
-        elif not pupil:
+        if not pupil:
             row.update(action="error", error="This admission number is not in this class.")
-        elif up_class and up_class.strip().lower() != level_name.strip().lower():
-            row.update(pupil_name=pupil.full_name, action="error", error=f"Uploaded class {up_class} does not match this assessment's class {level_name}.")
-        elif stream_i is not None and up_stream and not _same_stream(up_stream, assessment.stream if assessment.stream_id else stream):
-            if assessment.stream_id:
-                msg = f"Uploaded stream {up_stream} does not match the assessment stream {assessment.stream.name}."
-            else:
-                msg = f"Uploaded stream {up_stream} does not match the pupil's stream {stream.name if stream else NO_STREAM}."
-            row.update(pupil_name=pupil.full_name, action="error", error=msg)
         elif pupil.id in seen:
             row.update(pupil_name=pupil.full_name, action="error", error="This pupil appears twice in the file.")
         else:

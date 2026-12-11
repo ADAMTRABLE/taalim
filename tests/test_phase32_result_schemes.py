@@ -142,8 +142,9 @@ class ResultSchemeTests(E16.ExamEngineTests):
         self.assertEqual((locked.final_score, locked.is_locked, locked.class_position), (D("73.00"), True, 1))
         card = ReportCard.objects.get(pupil=self.pupil, term=self.term)
         ctx = report_context(card)
-        self.assertEqual(ctx["headers"][:4], ["Subject", "Beginning", "Midterm", "End"])  # the card shows the sets, in the school's order
-        self.assertEqual(ctx["rows"][0][:4], ["Mathematics", "60", "70", "90"])
+        # the card shows the sets in the school's order, each as its weighted contribution (percentage x weight), then their total
+        self.assertEqual(ctx["headers"][:5], ["Subject", "Beginning (30)", "Midterm (40)", "End (30)", "Final (100)"])
+        self.assertEqual(ctx["rows"][0][:5], ["Mathematics", "18", "28", "27", "73"])      # 60% x 30, 70% x 40, 90% x 30; total 73
 
     # ---------- setup validation and permissions ----------
     def test_scheme_rules(self):

@@ -22,7 +22,7 @@ def png(w=100, h=120):
 class ProfileTests(P3.PupilLifecycleTests):
     def setUp(self):
         super().setUp()
-        self.pupil = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), school_id=str(self.school.id), actor=self.admin, admission_number="K1", first_name="Amina", last_name="Nabirye",
+        self.pupil = admit_pupil(school_id=str(self.school.id), actor=self.admin, admission_number="K1", first_name="Amina", last_name="Nabirye",
                                  academic_year=self.year_2026, class_level=self.p5)
 
     def api(self, user):
@@ -81,10 +81,9 @@ class ProfileTests(P3.PupilLifecycleTests):
 
     def test_teacher_can_view_but_not_edit(self):
         c = self.api(self.strong("t1", UserAccount.Role.TEACHER))
-        # A teacher with no class assigned this term cannot see the pupil at all.
-        self.assertEqual(c.get(f"/api/v1/pupils/{self.pupil.id}/profile/").status_code, 404)
-        self.assertIn(c.patch(f"/api/v1/pupils/{self.pupil.id}/profile/", {"district": "X"}, format="json").status_code, (403, 404))
-        self.assertIn(c.delete(f"/api/v1/pupils/{self.pupil.id}/photo/").status_code, (403, 404))
+        self.assertEqual(c.get(f"/api/v1/pupils/{self.pupil.id}/profile/").status_code, 200)
+        self.assertEqual(c.patch(f"/api/v1/pupils/{self.pupil.id}/profile/", {"district": "X"}, format="json").status_code, 403)
+        self.assertEqual(c.delete(f"/api/v1/pupils/{self.pupil.id}/photo/").status_code, 403)
 
 
 for _n in [n for n in dir(P3.PupilLifecycleTests) if n.startswith("test_")]:

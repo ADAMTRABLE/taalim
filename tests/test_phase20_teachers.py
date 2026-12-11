@@ -112,7 +112,7 @@ class TeacherTests(P8.ParentPortalTests.__mro__[1]):
         ClassSubject.objects.create(school=self.school, class_level=self.p5, subject=self.eng, academic_year=self.year)
         m = self.admin_c.get("/api/v1/staff/teacher-assignments/matrix/", {"term": str(self.term.id)}).data
         row = m["rows"][0]
-        self.assertEqual(row["label"], "P5 - Blue"); self.assertEqual(row["class_teacher"], "Tom One")
+        self.assertEqual(row["label"], "P5 Blue"); self.assertEqual(row["class_teacher"], "Tom One")
         self.assertEqual(row["gaps"], 1); self.assertEqual(m["total_gaps"], 1)
         self.assertEqual(row["cells"][str(self.sci.id)], None)
         self.assertEqual(row["cells"][str(self.math.id)]["staff_name"], "Tom One")
@@ -125,7 +125,7 @@ class TeacherTests(P8.ParentPortalTests.__mro__[1]):
         self.assertEqual(w["Tina Two"]["assignments"], [])  # idle teacher is listed
         self.assertNotIn("Bea Bursar", w)
         mine = self.t1_c.get("/api/v1/staff/teacher-assignments/mine/").data
-        self.assertEqual((mine["subjects"], mine["class_teacher_of"]), (2, ["P5 - Blue"]))
+        self.assertEqual((mine["subjects"], mine["class_teacher_of"]), (2, ["P5 Blue"]))
         self.assertEqual(self.t1_c.get("/api/v1/staff/teacher-assignments/workload/").status_code, 403)
 
     def test_copy_forward_reports_skips(self):

@@ -1,3 +1,4 @@
+from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 from apps.tenancy.models import Campus, GradingBand, GradingScale, School, SchoolConfig
@@ -14,18 +15,8 @@ class SchoolConfigSerializer(serializers.ModelSerializer):
         ]
 
 
-class FirstSchoolAdminSerializer(serializers.Serializer):
-    """The first School Administrator created together with a new school (platform administrator only)."""
-
-    username_or_phone = serializers.CharField(max_length=32)
-    password = serializers.CharField(required=False, allow_blank=True, write_only=True, trim_whitespace=False,
-                                     help_text="Leave empty to have one generated; it is shown once.")
-    email = serializers.EmailField(required=False, allow_blank=True)
-
-
 class SchoolSerializer(serializers.ModelSerializer):
     config = SchoolConfigSerializer(read_only=True)
-    admin = FirstSchoolAdminSerializer(write_only=True, required=False)
 
     class Meta:
         model = School
@@ -41,14 +32,79 @@ class SchoolSerializer(serializers.ModelSerializer):
             "email",
             "status",
             "subscription_tier",
+            "created_at",
             "config",
-            "admin",
         ]
-        read_only_fields = ["id", "status"]
+        read_only_fields = ["id", "status", "created_at"]
+
+    def validate_short_code(self, value):
+        # The short code is what staff type at sign-in, so once a school exists it stays put.
+        value = value.lower()
+        if self.instance is not None and value != self.instance.short_code:
+            raise serializers.ValidationError("A school's code cannot be changed after it is created.")
+        # Codes are stored lower-case; "KJS" must not slip past the uniqueness check as a different value.
+        clash = School.objects.filter(short_code=value)
+        if self.instance is not None:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise serializers.ValidationError("A school with this code already exists.")
+        return value
+
+
+class SchoolProvisionSerializer(SchoolSerializer):
+    """
+    Platform administrator creating a school. The three `admin_*` fields are optional and create the school's
+    first School Administrator in the same step, so the school can sign in straight away.
+    """
+
+    admin_username = serializers.CharField(max_length=32, required=False, write_only=True)
+    admin_password = serializers.CharField(required=False, write_only=True, style={"input_type": "password"})
+    admin_email = serializers.EmailField(required=False, allow_blank=True, write_only=True)
+
+    class Meta(SchoolSerializer.Meta):
+        fields = SchoolSerializer.Meta.fields + ["admin_username", "admin_password", "admin_email"]
+
+    def validate(self, attrs):
+        username = attrs.get("admin_username")
+        password = attrs.get("admin_password")
+        if bool(username) != bool(password):
+            raise serializers.ValidationError("Give both an administrator username and password, or neither.")
+        if password:
+            try:
+                validate_password(password)
+            except Exception as exc:  # django ValidationError carrying a list of messages
+                raise serializers.ValidationError({"admin_password": list(getattr(exc, "messages", [str(exc)]))}) from exc
+        return attrs
 
     def create(self, validated_data):
-        validated_data.pop("admin", None)  # the view creates the account, inside the new school's own context
-        return super().create(validated_data)
+        from apps.tenancy.services import provision_school
+
+        username = validated_data.pop("admin_username", None)
+        password = validated_data.pop("admin_password", None)
+        email = validated_data.pop("admin_email", "")
+        admin = {"username_or_phone": username, "password": password, "email": email} if username else None
+        return provision_school(actor=self.context["request"].user, school_data=validated_data, admin=admin)
+
+
+class SchoolSessionSerializer(serializers.Serializer):
+    """Token pair that opens one school for the platform administrator."""
+
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+
+
+class SchoolStatusSerializer(serializers.Serializer):
+    """Platform administrator suspending, reactivating or archiving a school."""
+
+    status = serializers.ChoiceField(choices=School.Status.choices)
+
+
+class SchoolOverviewSerializer(serializers.Serializer):
+    """Shape of GET /schools/platform-overview/ — counts only, never records from inside a school."""
+
+    totals = serializers.DictField(child=serializers.IntegerField())
+    tiers = serializers.ListField(child=serializers.DictField())
+    schools = serializers.ListField(child=serializers.DictField())
 
 
 class CampusSerializer(serializers.ModelSerializer):

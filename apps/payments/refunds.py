@@ -31,25 +31,15 @@ def request_refund(*, actor, payment: Payment, amount_minor_units: int, method: 
     r = Refund.objects.create(school_id=payment.school_id, pupil=payment.pupil, payment=payment, amount_minor_units=amount_minor_units,
                               method=method, reason=reason.strip(), requested_by=actor, created_by=actor)
     log_change(actor=actor, action="create", table_name="refund", record_id=str(r.id), new_value=_snap(r), school_id=payment.school_id)
-    from apps.approvals import services as approvals
-
-    if not approvals.open_for_record(actor=actor, key="payments.refund", record_id=r.id, summary=f"Refund UGX {amount_minor_units:,} to {payment.pupil.full_name}"):
-        r = decide(actor=actor, refund=r, approve=True, note="Approval is switched off for this school.", via_engine=True)
     return r
 
 
 @transaction.atomic
-def decide(*, actor, refund: Refund, approve: bool, note: str = "", via_engine: bool = False) -> Refund:
+def decide(*, actor, refund: Refund, approve: bool, note: str = "") -> Refund:
     refund = Refund.objects.select_for_update().get(pk=refund.pk)
     if refund.status != Refund.Status.REQUESTED:
         raise ValidationError("This refund has already been decided.")
-    if not via_engine:
-        from apps.approvals import services as approvals
-
-        if approvals.route_decision(actor=actor, key="payments.refund", record_id=refund.id, approve=approve, note=note):
-            refund.refresh_from_db()
-            return refund
-    if refund.requested_by_id == actor.id and not (via_engine and note.startswith("Approval is switched off")):
+    if refund.requested_by_id == actor.id:
         raise ValidationError("A refund must be approved by someone other than the person who asked for it.")
     if not approve and not note.strip():
         raise ValidationError("Say why the refund is declined.")

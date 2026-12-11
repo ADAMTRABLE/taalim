@@ -16,9 +16,6 @@ import {
   useStreams,
   useCreateStream,
 } from "../lib/queries/academics";
-import { useTermAction } from "../lib/queries/termRules";
-import { PeriodsSection } from "./setup/PeriodsSection";
-import { SubjectsPerClassSection } from "./setup/SubjectsPerClassSection";
 
 /**
  * Phase 2's "Admin setup wizard" (roadmap Frontend column) — presented
@@ -41,8 +38,6 @@ export function SetupPage() {
         <ClassLevelsSection />
         <SubjectsSection />
         <StreamsSection />
-        <SubjectsPerClassSection />
-        <PeriodsSection />
       </div>
     </AppShell>
   );
@@ -141,7 +136,6 @@ function TermsSection() {
   const { data: years } = useAcademicYears();
   const { data: terms, isLoading } = useTerms();
   const createTerm = useCreateTerm();
-  const act = useTermAction();
 
   const [academicYear, setAcademicYear] = useState("");
   const [name, setName] = useState("");
@@ -170,18 +164,6 @@ function TermsSection() {
               <span className="font-data">{term.name}</span>
               <span className="text-ink/50">{yearName(term.academic_year)}</span>
               <span className="text-ink/50">{term.start_date} – {term.end_date}</span>
-              <span className="flex items-center gap-2">
-                {term.is_current && <span className="text-xs font-semibold text-chalkboard-light">CURRENT</span>}
-                <span className={`text-xs font-semibold uppercase ${(term as any).status === "closed" ? "text-stamp" : "text-ink/50"}`}>{(term as any).status ?? "open"}</span>
-                {(term as any).status === "closed" ? (
-                  <button type="button" className="text-xs underline" onClick={() => { const reason = window.prompt("Why reopen this term?"); if (reason) act.mutate({ id: term.id, action: "reopen", reason }); }}>Reopen</button>
-                ) : (
-                  <>
-                    {!term.is_current && <button type="button" className="text-xs underline" onClick={() => act.mutate({ id: term.id, action: "set-current" })}>Make current</button>}
-                    <button type="button" className="text-xs underline" onClick={() => { if (window.confirm(`Close ${term.name}? Marks, attendance and timetable will be locked.`)) act.mutate({ id: term.id, action: "close" }); }}>Close term</button>
-                  </>
-                )}
-              </span>
             </li>
           ))}
           {terms?.length === 0 && <p className="text-sm text-ink/40 py-2">No terms yet.</p>}
@@ -208,7 +190,7 @@ function TermsSection() {
           </Button>
         </div>
       </form>
-      <ErrorNote error={createTerm.error ?? act.error} />
+      <ErrorNote error={createTerm.error} />
     </SectionShell>
   );
 }
@@ -323,16 +305,17 @@ function StreamsSection() {
     );
   }
 
+  const classLevelName = (id: string) => classLevels?.find((c) => c.id === id)?.name ?? id;
 
   return (
-    <SectionShell title="5. Streams (optional)" description='A stream is a section of one class, shown as "P7 - Blue". Pick the class, then type only the stream name (Blue). A class with streams must place every pupil in one of them.'>
+    <SectionShell title="5. Streams (optional)" description='e.g. "East" / "West" for a class split into multiple sections — leave a class with none if it doesn’t need streams.'>
       {isLoading ? (
         <p className="text-sm text-ink/50">Loading…</p>
       ) : (
         <ul className="mb-4 divide-y divide-ink/10">
           {streams?.map((s) => (
             <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
-              <span className="font-data">{s.label}</span>{s.capacity ? <span className="text-ink/50 text-xs">{s.capacity} seats</span> : null}
+              <span className="font-data">{classLevelName(s.class_level)} {s.name}</span>{s.capacity ? <span className="text-ink/50 text-xs">{s.capacity} seats</span> : null}
             </li>
           ))}
           {streams?.length === 0 && <p className="text-sm text-ink/40 py-2">No streams yet — that's fine if your classes don't need them.</p>}
@@ -358,7 +341,7 @@ function StreamsSection() {
           required
           options={(years ?? []).map((y) => ({ value: y.id, label: y.name }))}
         />
-        <TextField label="Stream name" id="stream-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Blue" required />
+        <TextField label="Stream name" id="stream-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="East" required />
         <TextField label="Seats (optional)" id="stream-seats" type="number" min={1} value={seats} onChange={(e) => setSeats(e.target.value)} />
         <div className="col-span-3">
           <Button type="submit" disabled={createStream.isPending}>

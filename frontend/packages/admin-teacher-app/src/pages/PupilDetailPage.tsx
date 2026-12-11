@@ -108,10 +108,7 @@ function EnrollmentSection({
 
   const yearName = (id: string) => years?.find((y) => y.id === id)?.name ?? id;
   const classLevelName = (id: string | null | undefined) => (id ? classLevels?.find((c) => c.id === id)?.name ?? id : null);
-  const placement = (e: { class_level?: string | null; stream?: string | null }) => {
-    const st = e.stream ? streams?.find((s) => s.id === e.stream) : null;
-    return st ? st.label : classLevelName(e.class_level);
-  };
+  const streamName = (id: string | null | undefined) => (id ? streams?.find((s) => s.id === id)?.name ?? id : null);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -134,7 +131,8 @@ function EnrollmentSection({
         <Card className="mb-4">
           <p className="text-xs uppercase tracking-wide text-marigold font-semibold mb-1">Current</p>
           <p className="text-sm">
-            {yearName(activeEnrollment.academic_year)} — {placement(activeEnrollment)}
+            {yearName(activeEnrollment.academic_year)} — {classLevelName(activeEnrollment.class_level)}
+            {streamName(activeEnrollment.stream) ? ` ${streamName(activeEnrollment.stream)}` : ""}
           </p>
         </Card>
       )}
@@ -144,7 +142,7 @@ function EnrollmentSection({
           <form onSubmit={handleSubmit} className="grid gap-3">
             <SelectField label="Academic year" id="promote-year" value={academicYear} onChange={setAcademicYear} placeholder="Choose…" required options={(years ?? []).map((y) => ({ value: y.id, label: y.name }))} />
             <SelectField label="Class level" id="promote-class" value={classLevel} onChange={(v) => { setClassLevel(v); setStream(""); }} placeholder="Choose…" options={(classLevels ?? []).map((c) => ({ value: c.id, label: c.name }))} />
-            {(streams ?? []).some((s) => s.class_level === classLevel) && <SelectField label="Stream" id="promote-stream" value={stream} onChange={setStream} placeholder="Choose a stream…" options={(streams ?? []).filter((s) => s.class_level === classLevel).map((s) => ({ value: s.id, label: s.label }))} />}
+            <SelectField label="Stream (optional)" id="promote-stream" value={stream} onChange={setStream} placeholder="No stream" options={(streams ?? []).filter((s) => s.class_level === classLevel).map((s) => ({ value: s.id, label: s.name }))} />
             <div>
               <Button type="submit" disabled={promotePupil.isPending}>
                 {promotePupil.isPending ? "Saving…" : "Confirm move"}
@@ -166,7 +164,8 @@ function EnrollmentSection({
         <ul className="mt-2 space-y-1 divide-y divide-ink/5">
           {enrollments.map((e) => (
             <li key={e.id} className="py-1.5">
-              {yearName(e.academic_year)} — {placement(e)} · {e.enrollment_type} · {e.status}
+              {yearName(e.academic_year)} — {classLevelName(e.class_level)}
+              {streamName(e.stream) ? ` ${streamName(e.stream)}` : ""} · {e.enrollment_type} · {e.status}
             </li>
           ))}
         </ul>

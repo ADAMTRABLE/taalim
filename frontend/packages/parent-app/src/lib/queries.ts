@@ -62,15 +62,3 @@ export async function forgotPassword(school: string, phone: string): Promise<str
   if (error) throw new Error(messageFrom(error, "Could not send your request."));
   return (data as { detail?: string } | undefined)?.detail ?? "The school has been told.";
 }
-
-export interface FeedbackItem { id: string; topic: string; message: string; reply: string; replied_by: string; created_at: string }
-/* eslint-disable @typescript-eslint/no-explicit-any */
-export async function fetchFeedback(id: string): Promise<FeedbackItem[]> {
-  const { data, error } = await (api as any).GET("/api/v1/parent/children/{pupil_id}/feedback/", { params: { path: { pupil_id: id } } });
-  if (error || !data) throw new Error(messageFrom(error, "Could not load your comments."));
-  return data;
-}
-export async function sendFeedback(id: string, topic: string, message: string): Promise<void> {
-  const { error } = await (api as any).POST("/api/v1/parent/children/{pupil_id}/feedback/", { params: { path: { pupil_id: id } }, body: { topic, message } });
-  if (error) throw new Error(messageFrom(error, "Could not send your comment."));
-}

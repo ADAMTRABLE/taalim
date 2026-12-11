@@ -222,29 +222,3 @@ class ChildStatementPdfView(APIView):
         from apps.fees.statement import render_statement
         link = _link_or_404(request, pupil_id)
         return _pdf_response(*render_statement(link.pupil))
-
-
-class ChildFeedbackSerializer(drf_serializers.Serializer):
-    topic = drf_serializers.CharField()
-    message = drf_serializers.CharField()
-
-
-class ChildFeedbackView(APIView):
-    """A parent's comments about one of their own children, and any replies."""
-    permission_classes = [IsParentAccount]
-
-    @extend_schema(responses=OpenApiTypes.OBJECT, operation_id="parent_child_feedback_list")
-    def get(self, request, pupil_id):
-        from apps.guardians import feedback as fbk
-        from apps.guardians.models import ParentFeedback
-        _link_or_404(request, pupil_id)
-        qs = ParentFeedback.objects.select_related("pupil", "guardian", "replied_by").filter(guardian=_guardian(request), pupil_id=pupil_id)
-        return Response([fbk.row(f) for f in qs[:50]])
-
-    @extend_schema(request=ChildFeedbackSerializer, responses=OpenApiTypes.OBJECT, operation_id="parent_child_feedback_send")
-    def post(self, request, pupil_id):
-        from apps.guardians import feedback as fbk
-        link = _link_or_404(request, pupil_id)
-        s = ChildFeedbackSerializer(data=request.data); s.is_valid(raise_exception=True)
-        f = _wrap(lambda: fbk.send(user=request.user, guardian=_guardian(request), pupil=link.pupil, topic=s.validated_data["topic"], message=s.validated_data["message"]))
-        return Response(fbk.row(f), status=status.HTTP_201_CREATED)

@@ -11,7 +11,6 @@ urlpatterns = [
     path("children/<uuid:pupil_id>/report-cards/<uuid:term_id>/pdf/", views.ChildReportCardPdfView.as_view(), name="parent-child-report-card-pdf"),
     path("children/<uuid:pupil_id>/emergency/", views.ChildEmergencyView.as_view(), name="parent-child-emergency"),
     path("children/<uuid:pupil_id>/statement/pdf/", views.ChildStatementPdfView.as_view(), name="parent-child-statement-pdf"),
-    path("children/<uuid:pupil_id>/feedback/", views.ChildFeedbackView.as_view(), name="parent-child-feedback"),
     path("me/", views.ParentMeView.as_view(), name="parent-me"),
     path("me/phone-change/", views.ParentPhoneChangeView.as_view(), name="parent-phone-change"),
     path("forgot-password/", views.ForgotPasswordView.as_view(), name="parent-forgot-password"),

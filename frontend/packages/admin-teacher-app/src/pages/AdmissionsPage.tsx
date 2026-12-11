@@ -21,10 +21,6 @@ export function AdmissionsPage() {
   const [reason, setReason] = useState("");
   const [admitting, setAdmitting] = useState<Application | null>(null);
   const [letterError, setLetterError] = useState("");
-  async function printLetter(id: string, reference: string) {
-    setLetterError("");
-    try { await downloadLetter(id, `offer-${reference}.pdf`); } catch (e) { setLetterError(errorMessage(e)); }
-  }
 
   return (
     <AppShell>
@@ -63,10 +59,10 @@ export function AdmissionsPage() {
                       </form>
                     ) : open ? (
                       <>
-                        {a.status !== "offered" && <button className="text-xs text-chalkboard underline mr-3" onClick={() => move.mutate({ id: a.id, to: "offered" }, { onSuccess: () => printLetter(a.id, a.reference) })}>Offer place and print letter</button>}
+                        {a.status !== "offered" && <button className="text-xs text-chalkboard underline mr-3" onClick={() => move.mutate({ id: a.id, to: "offered" })}>Offer place</button>}
                         {a.status === "submitted" && <button className="text-xs underline mr-3" onClick={() => move.mutate({ id: a.id, to: "waitlisted" })}>Waitlist</button>}
                         {a.status === "offered" && (
-                          <button className="text-xs underline mr-3" onClick={() => printLetter(a.id, a.reference)}>Print offer letter</button>
+                          <button className="text-xs underline mr-3" onClick={async () => { setLetterError(""); try { await downloadLetter(a.id, `offer-${a.reference}.pdf`); } catch (e) { setLetterError(errorMessage(e)); } }}>Letter</button>
                         )}
                         <button className="text-xs text-chalkboard underline mr-3" onClick={() => setAdmitting(a)}>Admit</button>
                         <button className="text-xs text-stamp underline mr-3" onClick={() => { setReasonFor({ id: a.id, to: "rejected" }); setReason(""); }}>Reject</button>

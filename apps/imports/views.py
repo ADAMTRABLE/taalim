@@ -69,7 +69,6 @@ class ImportBatchViewSet(
         batch = parse_and_validate_csv(
             entity_type=data["entity_type"], csv_content=data["csv_content"], school_id=request.user.school_id,
             actor=request.user, original_filename=data.get("original_filename", ""),
-            academic_year=get_object_or_404(AcademicYear, id=data["academic_year"]) if data.get("academic_year") else None,
         )
         return Response(ImportBatchDetailSerializer(batch).data, status=status.HTTP_201_CREATED)
 

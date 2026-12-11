@@ -6,7 +6,6 @@ import { TextField, SelectField } from "../components/ui/Field";
 import { useClassLevels, useSubjects } from "../lib/queries/academics";
 import { useAddBand, useCreateScale, useDeleteBand, useDeleteScale, useGradingScales, useNewVersion, useUpdateScale, type GradingScale } from "../lib/queries/grading";
 import { errorMessage } from "../lib/queries/util";
-import { useApplyGradingPreset, useSetupStatus } from "../lib/queries/examFlow";
 import { unwrap } from "../lib/queries/util";
 import { api } from "../lib/apiClient";
 
@@ -50,7 +49,6 @@ export function GradingPage() {
       <h1 className="font-display text-3xl font-medium text-ink mb-1">Grading</h1>
       <p className="text-ink/60 text-sm mb-6">Decide how marks become grades. A scale can apply to the whole school, one class, one subject, or both, and can start from a date. The most specific scale wins. Results remember which scale produced them, and a scale used for published results is never edited: make a new version instead.</p>
       <div className="max-w-4xl space-y-4">
-        <LevelGrading />
         <Card>
           <form onSubmit={addScale} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end" aria-label="New grading scale">
             <TextField label="Name" id="g-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Upper primary" />
@@ -128,55 +126,6 @@ function ScaleCard({ scale, open, onToggle }: { scale: GradingScale; open: boole
           {msg && <p role="alert" className="text-sm text-stamp">{msg}</p>}
         </div>
       )}
-    </Card>
-  );
-}
-
-/** Each class level can have its own grading rules (descriptors in lower primary, letters, PLE-style D1 to F9). */
-function LevelGrading() {
-  const status = useSetupStatus();
-  const apply = useApplyGradingPreset();
-  const levels = status.data?.grading.levels ?? [];
-  const presets = status.data?.grading.presets ?? [];
-  const [preset, setPreset] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
-  const [replace, setReplace] = useState(false);
-  const [msg, setMsg] = useState("");
-  const chosen = preset || presets[0]?.key || "";
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const label = { level: "Own scale", default: "School default", none: "No scale" } as const;
-
-  function run(e: FormEvent) {
-    e.preventDefault(); setMsg(""); apply.reset();
-    apply.mutate({ preset: chosen, class_levels: picked, replace }, {
-      onSuccess: (r) => {
-        setPicked([]);
-        setMsg(`${r.applied_to.length ? `Applied to ${r.applied_to.join(", ")}.` : "Nothing applied."}${r.kept_existing.length ? ` Kept the existing scale for ${r.kept_existing.join(", ")}.` : ""}`);
-      },
-    });
-  }
-  if (!levels.length) return null;
-  return (
-    <Card>
-      <h2 className="font-display text-lg font-medium text-ink mb-1">Grading for each class level</h2>
-      <p className="text-sm text-ink/60 mb-3">Tick the levels to give them their own scale from a starter. You can edit the bands afterwards. A level without its own scale uses the school default.</p>
-      <form onSubmit={run} aria-label="Grading by class level">
-        <ul className="divide-y divide-ink/10 mb-3">
-          {levels.map((l) => (
-            <li key={l.class_level} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={picked.includes(l.class_level)} onChange={() => toggle(l.class_level)} /> <strong>{l.name}</strong></label>
-              <span className={l.scope === "none" ? "text-stamp" : "text-ink/70"}>{label[l.scope]}{l.scale ? ` · ${l.scale}` : ""}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-          <SelectField label="Starter" id="lg-preset" value={chosen} onChange={setPreset} options={presets.map((p) => ({ value: p.key, label: p.label }))} />
-          <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace a level's own scale if it has one</label>
-          <Button type="submit" disabled={apply.isPending || picked.length === 0 || !chosen}>{apply.isPending ? "Applying…" : "Apply to ticked levels"}</Button>
-        </div>
-        {msg && <p role="status" className="text-sm mt-3">{msg}</p>}
-        {apply.isError && <p role="alert" className="text-sm text-stamp mt-3">{errorMessage(apply.error)}</p>}
-      </form>
     </Card>
   );
 }

@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import { PlatformDashboard } from "./platform/PlatformDashboard";
 import { AppShell } from "../components/layout/AppShell";
 import { StatTile } from "../components/charts/StatTile";
 import { ChartFrame } from "../components/charts/ChartFrame";
@@ -34,8 +34,7 @@ export function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   const claims = tokens ? decodeJwtClaims(tokens.access) : null;
-  // Signed in as the platform administrator but not inside a school. Once a school is opened the usual dashboard shows.
-  const isPlatformAdmin = claims?.role === "platform_super_admin" && !claims?.school_id;
+  const isPlatformAdmin = claims?.role === "platform_super_admin";
 
   useEffect(() => {
     if (isPlatformAdmin) { setIsLoading(false); return; }
@@ -49,16 +48,12 @@ export function DashboardPage() {
     return () => { cancelled = true; };
   }, [isPlatformAdmin]);
 
+  if (isPlatformAdmin) return <PlatformDashboard />;
+
   return (
     <AppShell>
       {isLoading ? (
         <p className="text-ink/50 text-sm">Loading…</p>
-      ) : isPlatformAdmin ? (
-        <>
-          <h1 className="font-display text-3xl font-medium text-ink mb-2">Welcome, Platform Administrator</h1>
-          <p className="text-ink/60 mb-4">You're signed in without a school. Create a school or open one to work inside it.</p>
-          <Link className="underline underline-offset-2 text-chalkboard" to="/platform">Go to Schools →</Link>
-        </>
       ) : error ? (
         <p role="alert" className="text-stamp">{error}</p>
       ) : school ? (
@@ -115,14 +110,6 @@ function Overview({ role }: { role?: string }) {
   return (
     <div className="space-y-6">
       {tiles.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{tiles.map((t) => <StatTile key={t.label} {...t} />)}</div>}
-
-      <nav aria-label="Drill down" className="flex flex-wrap gap-4 text-sm">
-        {showAttendance && <Link className="underline underline-offset-2 text-chalkboard" to="/attendance">Attendance register →</Link>}
-        {showFinance && <Link className="underline underline-offset-2 text-chalkboard" to="/reports">Who owes fees →</Link>}
-        {showFinance && <Link className="underline underline-offset-2 text-chalkboard" to="/fees">Fees and payments →</Link>}
-        {showAcademic && <Link className="underline underline-offset-2 text-chalkboard" to="/reports">Class results →</Link>}
-        {showRegister && <Link className="underline underline-offset-2 text-chalkboard" to="/pupils">Pupil register →</Link>}
-      </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {showAttendance && (

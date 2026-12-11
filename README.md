@@ -118,6 +118,30 @@ consider running it in chunks per app during iteration). Any
 RLS-related failure after a migration change is release-blocking —
 see Part 19's Risks table.
 
+## Platform Super Administrator
+
+The platform administrator is the owner of the system: every school is a tenant of it. Create the account with
+`manage.py createsuperuser` (role `platform_super_admin`, school left blank) and sign in **without** a school code.
+
+| Power | How |
+|---|---|
+| See every school, search and filter | `GET /api/v1/schools/?search=&status=` |
+| Dashboard numbers (schools by status, pupils, staff, parent accounts, subscriptions, last sign-in per school) | `GET /api/v1/schools/platform-overview/` — counts only, never records |
+| Register a school, optionally with its first School Administrator | `POST /api/v1/schools/` |
+| Edit a school's details and subscription tier (the school code is fixed) | `PATCH /api/v1/schools/{id}/` |
+| Suspend, reactivate or archive a school — enforced on the very next request | `POST /api/v1/schools/{id}/set-status/` |
+| Open one school and work inside it as its administrator (unlimited module access, confined to that school) | `POST /api/v1/schools/{id}/enter/` |
+
+How "open a school" works: the server issues a token carrying `acting_school_id`. On every request
+`TenantScopedJWTAuthentication` reloads the platform administrator from the database, re-checks the role and that the
+school is still available, and sets that one school as the tenant. The in-memory `school_id` can never be saved back
+(`UserAccount.save` refuses), so the platform account always keeps `school = NULL`. Opening a school, changing its status
+and everything done inside it are audit-logged under the platform administrator's own id with `is_cross_tenant = true`.
+
+A suspended or archived school cannot sign in, and tokens already issued stop working on their next request. Nothing is deleted.
+In the admin app the platform administrator lands on the Schools dashboard; "Open" swaps to the school's token and a banner
+offers "Back to all schools".
+
 ## Trying the Phase 11 flow by hand
 
 ```bash
@@ -153,4 +177,3 @@ build the backend to completion first.
 
 
 
-# taalim

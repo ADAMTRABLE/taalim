@@ -62,8 +62,8 @@ class ParentPortalTests(TestCase):
         self.math = Subject.objects.create(school=self.school, name="Mathematics")
 
         kw = dict(actor=self.admin, class_level=self.p5, stream=self.blue, academic_year=self.year)
-        self.amina = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), school_id=str(self.school.id), admission_number="A-1", first_name="Amina", last_name="Namuli", **kw)
-        self.brian = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), school_id=str(self.school.id), admission_number="A-2", first_name="Brian", last_name="Ssemwogerere", **kw)
+        self.amina = admit_pupil(school_id=str(self.school.id), admission_number="A-1", first_name="Amina", last_name="Namuli", **kw)
+        self.brian = admit_pupil(school_id=str(self.school.id), admission_number="A-2", first_name="Brian", last_name="Ssemwogerere", **kw)
 
         self.mother = Guardian.objects.create(school=self.school, first_name="Rose", last_name="Namuli", phone="0700111222")
         self.other_mother = Guardian.objects.create(school=self.school, first_name="Grace", last_name="Ssemwogerere", phone="0700333444")
@@ -87,7 +87,7 @@ class ParentPortalTests(TestCase):
         r = self.parent.get("/api/v1/parent/children/")
         self.assertEqual(r.status_code, 200)
         self.assertEqual([c["full_name"] for c in r.data], ["Amina Namuli"])
-        self.assertEqual(r.data[0]["class_name"], "P5 - Blue")
+        self.assertEqual(r.data[0]["class_name"], "P5 Blue")
         self.assertEqual(r.data[0]["outstanding_balance"], 500000)
 
     def test_parent_cannot_read_another_familys_child(self):
@@ -205,4 +205,4 @@ class ParentPortalTests(TestCase):
     def test_class_label_does_not_repeat_class_name(self):
         _set_tenant(str(self.school.id))
         Stream.objects.filter(id=self.blue.id).update(name="P5 Blue")
-        self.assertEqual(self.parent.get("/api/v1/parent/children/").data[0]["class_name"], "P5 - Blue")
+        self.assertEqual(self.parent.get("/api/v1/parent/children/").data[0]["class_name"], "P5 Blue")

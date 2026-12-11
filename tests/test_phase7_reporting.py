@@ -77,11 +77,11 @@ class ReportingSelectorsTestCase(TestCase):
             first_name="Ruth", last_name="Achieng",
         ).user_account
 
-        self.pupil1 = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), 
+        self.pupil1 = admit_pupil(
             school_id=str(self.school.id), actor=self.admin, admission_number="A-001",
             first_name="Grace", last_name="Auma", academic_year=self.year, class_level=self.p5,
         )
-        self.pupil2 = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), 
+        self.pupil2 = admit_pupil(
             school_id=str(self.school.id), actor=self.admin, admission_number="A-002",
             first_name="Peter", last_name="Okumu", academic_year=self.year, class_level=self.p5,
         )

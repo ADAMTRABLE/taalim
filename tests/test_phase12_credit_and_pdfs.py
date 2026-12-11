@@ -107,7 +107,7 @@ class CreditAndPdfTests(TestCase):
     def test_staff_report_card_pdf_has_marks_attendance_and_grading_key(self):
         card = self._publish()
         text = pdf_text(self.staff().get(f"/api/v1/assessments/report-cards/{card.id}/pdf/"))
-        for expected in ["PUPIL REPORT CARD", "Amina Namuli", "P5 - Blue", "2026", "Term 1", "Mathematics", "88", "92%", "Grading key", "A: 80", "Class teacher"]:
+        for expected in ["PUPIL REPORT CARD", "Amina Namuli", "P5 Blue", "2026", "Term 1", "Mathematics", "88", "92%", "Grading key", "A: 80", "Class teacher"]:
             self.assertIn(expected, text)
 
     def test_parent_report_card_requires_publication_and_ownership(self):
@@ -144,7 +144,7 @@ class CreditAndPdfTests(TestCase):
         self.blue.name = "P5 Blue"; self.blue.save()
         pay = record_payment(pupil=self.amina, amount_minor_units=10000, method="cash", actor=self.admin)
         text = pdf_text(self.staff().get(f"/api/v1/payments/{pay.id}/receipt-pdf/"))
-        self.assertIn("P5 - Blue", text)
+        self.assertIn("P5 Blue", text)
         self.assertNotIn("P5 P5", text)
 
     def test_a_failure_part_way_through_publishing_leaves_nothing_published(self):

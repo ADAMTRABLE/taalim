@@ -1,8 +1,8 @@
 from rest_framework import viewsets
 
 from apps.core.permissions import HasModulePermission, IsAuthenticatedWithSchool
-from apps.timetable.models import Period, TimetableSlot
-from apps.timetable.serializers import PeriodSerializer, TimetableSlotSerializer
+from apps.timetable.models import TimetableSlot
+from apps.timetable.serializers import TimetableSlotSerializer
 
 
 class TimetableSlotViewSet(viewsets.ModelViewSet):
@@ -12,7 +12,7 @@ class TimetableSlotViewSet(viewsets.ModelViewSet):
     # rather than adding a new catalog entry for one model.
     module = "academics_structure"
     serializer_class = TimetableSlotSerializer
-    filterset_fields = ["term", "class_level", "stream", "staff", "day_of_week"]
+    filterset_fields = ["term", "stream", "staff", "day_of_week"]
 
     def get_queryset(self):
         return TimetableSlot.objects.all()
@@ -30,11 +30,3 @@ class TimetableSlotViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         serializer.save(updated_by=self.request.user)
-
-
-class PeriodViewSet(TimetableSlotViewSet):
-    serializer_class = PeriodSerializer
-    filterset_fields = ["class_level"]
-
-    def get_queryset(self):
-        return Period.objects.all()

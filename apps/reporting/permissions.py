@@ -15,7 +15,7 @@ from apps.accounts.models import UserAccount
 _ADMIN_ROLES = {UserAccount.Role.SCHOOL_ADMIN, UserAccount.Role.HEAD_TEACHER}
 
 ACADEMIC_REPORT_ROLES = _ADMIN_ROLES | {
-    UserAccount.Role.DEPUTY_HEAD_TEACHER, UserAccount.Role.DIRECTOR_OF_STUDIES, UserAccount.Role.TEACHER, UserAccount.Role.CLASS_TEACHER,
+    UserAccount.Role.DEPUTY_HEAD_TEACHER, UserAccount.Role.TEACHER, UserAccount.Role.CLASS_TEACHER,
 }
 ATTENDANCE_REPORT_ROLES = ACADEMIC_REPORT_ROLES
 FINANCE_REPORT_ROLES = _ADMIN_ROLES | {UserAccount.Role.BURSAR}

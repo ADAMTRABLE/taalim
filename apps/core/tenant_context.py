@@ -50,6 +50,11 @@ def mark_platform_admin_context() -> None:
     _is_platform_admin_context.set(True)
 
 
+def unmark_platform_admin_context() -> None:
+    """Undoes mark_platform_admin_context() — used when a scoped block ends and the caller wasn't already in one."""
+    _is_platform_admin_context.set(False)
+
+
 def is_platform_admin_context() -> bool:
     return _is_platform_admin_context.get()
 

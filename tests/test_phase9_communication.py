@@ -82,7 +82,7 @@ class CommunicationTestCase(TestCase):
             first_name="Sam", last_name="Okello",
         )
 
-        self.pupil = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), 
+        self.pupil = admit_pupil(
             school_id=str(self.school.id), actor=self.admin, admission_number="A-001",
             first_name="Grace", last_name="Auma", academic_year=self.year, class_level=self.p5,
         )
@@ -184,7 +184,7 @@ class CommunicationTestCase(TestCase):
         self.assertEqual(recipient.delivery_status, MessageRecipient.DeliveryStatus.FAILED)
 
     def test_send_message_to_class_reaches_every_pupils_guardian(self):
-        pupil2 = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), 
+        pupil2 = admit_pupil(
             school_id=str(self.school.id), actor=self.admin, admission_number="A-002",
             first_name="Peter", last_name="Okumu", academic_year=self.year, class_level=self.p5,
         )
@@ -198,7 +198,7 @@ class CommunicationTestCase(TestCase):
 
     def test_guardian_with_multiple_children_in_scope_receives_only_one_message(self):
         """A guardian linked to two pupils in the same class shouldn't get duplicate SMS for one broadcast."""
-        pupil2 = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), 
+        pupil2 = admit_pupil(
             school_id=str(self.school.id), actor=self.admin, admission_number="A-003",
             first_name="Faith", last_name="Auma", academic_year=self.year, class_level=self.p5,
         )

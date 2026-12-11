@@ -13,10 +13,6 @@ an explicit table is auditable in a way a clever inference rule
 wouldn't be. Reference: Part 3's permission matrix.
 """
 
-import uuid
-
-from django.core.cache import cache
-from django.db.models import Q
 from rest_framework.permissions import BasePermission
 
 from apps.accounts.models import UserAccount
@@ -43,24 +39,6 @@ class IsSchoolAdmin(BasePermission):
         )
 
 
-PORTAL_ROLES = ("parent", "pupil")
-
-
-class IsStaffUser(BasePermission):
-    """Default for every endpoint: signed in AND not a parent or pupil account.
-
-    Parents reach their own data only through apps.parent_portal, whose views declare
-    IsParentAccount explicitly. Anything that forgets to declare permissions therefore
-    stays closed to them instead of falling back to "any signed-in user".
-    """
-
-    message = "This area is for school staff accounts."
-
-    def has_permission(self, request, view) -> bool:
-        u = request.user
-        return bool(u and u.is_authenticated and u.role not in PORTAL_ROLES)
-
-
 class IsAuthenticatedWithSchool(BasePermission):
     """
     Any authenticated non-platform-admin user must have a resolved
@@ -71,8 +49,6 @@ class IsAuthenticatedWithSchool(BasePermission):
 
     def has_permission(self, request, view) -> bool:
         if not (request.user and request.user.is_authenticated):
-            return False
-        if request.user.role in PORTAL_ROLES:
             return False
         if request.user.is_platform_super_admin:
             return True
@@ -142,10 +118,6 @@ DEFAULT_ROLE_MODULE_ACTIONS = {
         (Module.INVENTORY, Action.CREATE),
         (Module.INVENTORY, Action.EDIT),
         (Module.INVENTORY, Action.DELETE),
-        # The school decides who approves what; only the administrator edits those chains.
-        (Module.APPROVALS, Action.VIEW),
-        (Module.APPROVALS, Action.EDIT),
-        (Module.APPROVALS, Action.APPROVE),
     },
     UserAccount.Role.HEAD_TEACHER: {
         # Part 3 matrix: Head Teacher is view/approve-heavy, not a
@@ -169,29 +141,6 @@ DEFAULT_ROLE_MODULE_ACTIONS = {
         (Module.WELFARE, Action.CREATE),
         (Module.WELFARE, Action.EDIT),
         (Module.DOCUMENTS, Action.VIEW),
-        (Module.APPROVALS, Action.VIEW),
-        (Module.APPROVALS, Action.APPROVE),
-    },
-    # Runs all academic work (terms, classes, subjects, exams, results) and reports to the head
-    # teacher/director, who keeps final approval and the override.
-    UserAccount.Role.DIRECTOR_OF_STUDIES: {
-        (Module.ACADEMICS_STRUCTURE, Action.VIEW),
-        (Module.ACADEMICS_STRUCTURE, Action.CREATE),
-        (Module.ACADEMICS_STRUCTURE, Action.EDIT),
-        (Module.STAFF, Action.VIEW),
-        (Module.PUPILS, Action.VIEW),
-        (Module.GUARDIANS, Action.VIEW),
-        (Module.ASSESSMENTS, Action.VIEW),
-        (Module.ASSESSMENTS, Action.CREATE),
-        (Module.ASSESSMENTS, Action.EDIT),
-        (Module.ASSESSMENTS, Action.APPROVE),
-        (Module.ATTENDANCE, Action.VIEW),
-        (Module.COMMUNICATION, Action.VIEW),
-        (Module.COMMUNICATION, Action.CREATE),
-        (Module.WELFARE, Action.VIEW),
-        (Module.DOCUMENTS, Action.VIEW),
-        (Module.APPROVALS, Action.VIEW),
-        (Module.APPROVALS, Action.APPROVE),
     },
     UserAccount.Role.DEPUTY_HEAD_TEACHER: {
         (Module.ACADEMICS_STRUCTURE, Action.VIEW),
@@ -271,57 +220,22 @@ DEFAULT_ROLE_MODULE_ACTIONS = {
 }
 
 
-_GRANTS_VERSION_KEY = "permgrants:version"
-_GRANTS_TTL_SECONDS = 60
-
-
-def bump_grants_cache() -> None:
-    """Call after any RolePermissionOverride change so every cached grant set is recomputed."""
-    cache.set(_GRANTS_VERSION_KEY, uuid.uuid4().hex, None)
-
-
-def effective_role_grants(role: str, school_id=None) -> set[tuple[str, str]]:
-    """
-    A built-in role's grants after the platform administrator's overrides: the code defaults, then the
-    all-schools overrides, then this school's own. Cached briefly (the permission check runs on every
-    request); the cache is cleared whenever an override changes.
-    """
-    from apps.core.models import RolePermissionOverride
-
-    version = cache.get_or_set(_GRANTS_VERSION_KEY, uuid.uuid4().hex, None)
-    key = f"permgrants:{version}:{role}:{school_id or 'all'}"
-    cached = cache.get(key)
-    if cached is not None:
-        return set(cached)
-    grants = set(DEFAULT_ROLE_MODULE_ACTIONS.get(role, set()))
-    overrides = RolePermissionOverride.objects.filter(role=role).filter(Q(school__isnull=True) | Q(school_id=school_id))
-    for o in sorted(overrides, key=lambda o: o.school_id is not None):  # global first, school-specific wins
-        pair = (o.module, o.action)
-        if o.effect == RolePermissionOverride.Effect.GRANT:
-            grants.add(pair)
-        else:
-            grants.discard(pair)
-    cache.set(key, list(grants), _GRANTS_TTL_SECONDS)
-    return grants
-
-
 def role_has_permission(user: UserAccount, module: str, action: str) -> bool:
     """
     The single source of truth for "can this user do X on module Y" —
     used both by HasModulePermission (API enforcement) and available
     for reuse by future service-layer checks that need the same logic
     outside a DRF request (e.g. a Celery task).
-
-    Order: built-in role (with platform overrides) -> the platform-made role attached to the account ->
-    the school's own custom role. Each only ever adds to the one before.
     """
     if user.is_platform_super_admin:
         return True
 
-    if (module, action) in effective_role_grants(user.role, user.school_id):
-        return True
+    if user.role == UserAccount.Role.OTHER_STAFF:
+        # Entirely custom-role-driven — no implicit grants at all.
+        return bool(user.custom_role and user.custom_role.has_permission(module, action))
 
-    if user.platform_role_id and user.platform_role.has_permission(module, action):
+    default_grants = DEFAULT_ROLE_MODULE_ACTIONS.get(user.role, set())
+    if (module, action) in default_grants:
         return True
 
     # A custom_role can also ADD to a named role's default grants

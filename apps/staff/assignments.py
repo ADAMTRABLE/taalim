@@ -242,22 +242,3 @@ def workload(*, term: Term, staff_id=None) -> list[dict]:
                         "classes": 0, "subjects": 0, "pupils": 0, "periods_per_week": periods.get(s.id, 0), "class_teacher_of": []})
     out.sort(key=lambda e: (-len(e["assignments"]), e["staff_name"]))
     return out
-
-
-def teacher_scope_pupil_ids(user):
-    """Pupil ids a classroom teacher may see: pupils actively enrolled in a class they are assigned to this term.
-
-    Returns None for everyone else (no restriction at this layer; module permissions still apply)."""
-    if user.role not in (UserAccount.Role.TEACHER, UserAccount.Role.CLASS_TEACHER):
-        return None
-    from django.db.models import Q
-    from apps.pupils.models import Enrollment
-
-    staff = getattr(user, "staff_profile", None)
-    if staff is None:
-        return set()
-    placements = TeacherAssignment.objects.filter(staff=staff, term__is_current=True)
-    cond = Q(pk__in=[])
-    for a in placements:
-        cond |= Q(stream_id=a.stream_id) if a.stream_id else (Q(class_level_id=a.class_level_id) | Q(stream__class_level_id=a.class_level_id))
-    return set(Enrollment.objects.filter(status="active").filter(cond).values_list("pupil_id", flat=True))

@@ -71,11 +71,6 @@ def request_bursary(*, actor: UserAccount, pupil, kind, academic_year, term=None
         amount_minor_units=amount_minor_units, fee_item_name=fee_item_name.strip(), reason=reason.strip(),
         sponsor=sponsor.strip(), requested_by=actor, created_by=actor)
     log_change(actor=actor, action="create", table_name="bursary", record_id=str(b.id), new_value=_snap(b), school_id=actor.school_id)
-    from apps.approvals import services as approvals
-
-    label = f"{b.percent}%" if b.percent is not None else f"UGX {b.amount_minor_units:,}"
-    if not approvals.open_for_record(actor=actor, key="fees.bursary", record_id=b.id, summary=f"{b.get_kind_display()}: {label} for {pupil.full_name}"):
-        b = decide(actor=actor, bursary=b, approve=True, note="Approval is switched off for this school.", via_engine=True)
     return b
 
 
@@ -120,19 +115,13 @@ def apply_approved_to_invoice(invoice: Invoice) -> int:
 
 
 @transaction.atomic
-def decide(*, actor: UserAccount, bursary: Bursary, approve: bool, note: str = "", via_engine: bool = False) -> Bursary:
+def decide(*, actor: UserAccount, bursary: Bursary, approve: bool, note: str = "") -> Bursary:
     if bursary.status != Bursary.Status.REQUESTED:
         raise ValidationError("This request has already been decided.")
-    if not via_engine:
-        from apps.approvals import services as approvals
-
-        if approvals.route_decision(actor=actor, key="fees.bursary", record_id=bursary.id, approve=approve, note=note):
-            bursary.refresh_from_db()
-            return bursary
     if not approve and not note.strip():
         raise ValidationError("Say why the request is being rejected.")
     self_approved = bursary.requested_by_id == actor.id
-    if approve and self_approved and not via_engine and actor.role != UserAccount.Role.SCHOOL_ADMIN:
+    if approve and self_approved and actor.role != UserAccount.Role.SCHOOL_ADMIN:
         raise ValidationError("You cannot approve your own request; ask the head teacher or administrator.")
     before = _snap(bursary)
     bursary.status = Bursary.Status.APPROVED if approve else Bursary.Status.REJECTED

@@ -20,20 +20,6 @@ from apps.pupils.models import AdmissionApplication, Enrollment, Pupil, Transfer
 
 
 @transaction.atomic
-def resolve_placement(*, academic_year, class_level, stream):
-    """The class a pupil is placed in, plus the stream if any. A streamed class must use its streams."""
-    if not class_level and not stream:
-        raise ValidationError("Choose the class the pupil joins.")
-    if stream and class_level and stream.class_level_id != class_level.id:
-        raise ValidationError(f"{stream.label} is not a stream of {class_level.name}.")
-    level = class_level or stream.class_level
-    if not stream:
-        names = list(Stream.objects.filter(class_level=level, academic_year=academic_year).order_by("name").values_list("name", flat=True))
-        if names:
-            raise ValidationError(f"{level.name} is split into streams for {academic_year.name} ({', '.join(f'{level.name} - {n}' for n in names)}). Choose one.")
-    return level, stream
-
-
 def admit_pupil(
     *,
     school_id: str,
@@ -57,7 +43,8 @@ def admit_pupil(
     AdmissionApplication is supplied, it's marked accepted and linked
     to the resulting pupil in the same transaction.
     """
-    class_level, stream = resolve_placement(academic_year=academic_year, class_level=class_level, stream=stream)
+    if not class_level and not stream:
+        raise ValidationError("A new pupil must be enrolled into a class_level or a stream.")
 
     pupil = Pupil.objects.create(
         school_id=school_id,
@@ -118,9 +105,8 @@ def promote_enrollment(
     used for promotion, repeating a class, or any other class-year
     change — never a direct `Enrollment.objects.filter(...).update()`.
     """
-    class_level, stream = resolve_placement(academic_year=academic_year, class_level=class_level, stream=stream)
-    if pupil.status != Pupil.Status.ACTIVE and enrollment_type != Enrollment.EnrollmentType.TRANSFERRED_IN:
-        raise ValidationError(f"{pupil.full_name} is {pupil.get_status_display().lower()} and cannot be moved to another class.")
+    if not class_level and not stream:
+        raise ValidationError("An enrollment must target a class_level or a stream.")
 
     current_active = Enrollment.objects.select_for_update().filter(pupil=pupil, status=Enrollment.Status.ACTIVE).first()
     if current_active:

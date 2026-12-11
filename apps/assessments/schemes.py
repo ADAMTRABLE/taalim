@@ -67,9 +67,13 @@ def set_score_for(*, pupil, assessments: list[Assessment], scores: dict) -> tupl
     return (earned / live_w * HUNDRED).quantize(Decimal("0.01")), missing
 
 
-def combine(scheme: ResultScheme, by_type: dict) -> Decimal | None:
-    """Turn {set type id: score or None} into the term score, by the scheme's method. None if nothing was sat."""
-    comps = [c for c in scheme.components.all() if c.included]
+def combine(scheme: ResultScheme, by_type: dict, only=None) -> Decimal | None:
+    """
+    Turn {set type id: score or None} into the term score, by the scheme's method. None if nothing was sat.
+    `only` (a set of exam set ids) narrows the scheme to those sets, for an interim report that shows just some of them;
+    the same arithmetic and the same missing-set rule apply to what is left.
+    """
+    comps = [c for c in scheme.components.all() if c.included and (only is None or c.set_type_id in only)]
     if not comps:
         return None
     present = [(c, by_type.get(c.set_type_id)) for c in comps]

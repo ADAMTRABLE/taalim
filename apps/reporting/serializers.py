@@ -97,7 +97,6 @@ class PupilRegisterRowSerializer(serializers.Serializer):
     admission_number = serializers.CharField()
     class_level = serializers.CharField(allow_null=True)
     stream = serializers.CharField(allow_null=True)
-    label = serializers.CharField()
 
 
 class StaffRegisterRowSerializer(serializers.Serializer):

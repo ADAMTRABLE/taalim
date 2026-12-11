@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.academics_structure.models import Subject
 
-from apps.assessments.models import CONDUCT_CHOICES, CommentPhrase, Assessment, AssessmentScore, AssessmentType, ExamSession, ExamSetType, PromotionDecision, ReportCard, ResultPolicy, ResultScheme, ScoreHistory, TermResult
+from apps.assessments.models import CONDUCT_CHOICES, CommentPhrase, Assessment, AssessmentScore, AssessmentType, ExamSession, PromotionDecision, ReportCard, ResultPolicy, ScoreHistory, TermResult
 
 
 class AssessmentTypeSerializer(serializers.ModelSerializer):
@@ -23,35 +23,16 @@ class AssessmentTypeSerializer(serializers.ModelSerializer):
 
 class ExamSessionSerializer(serializers.ModelSerializer):
     assessment_count = serializers.IntegerField(source="assessments.count", read_only=True)
-    set_type_name = serializers.CharField(source="set_type.name", read_only=True, default=None)
-    set_type_kind = serializers.CharField(source="set_type.kind", read_only=True, default=None)
 
     class Meta:
         model = ExamSession
-        fields = ["id", "term", "name", "set_type", "set_type_name", "set_type_kind", "status", "status_changed_at", "assessment_count"]
+        fields = ["id", "term", "name", "status", "status_changed_at", "assessment_count"]
         read_only_fields = ["id", "status", "status_changed_at"]
 
 
 class AdvanceSessionSerializer(serializers.Serializer):
     to = serializers.ChoiceField(choices=ExamSession.Status.choices)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
-    allow_incomplete = serializers.BooleanField(required=False, default=False, help_text="Close even though mark sheets are not all submitted (needs a reason).")
-
-
-class SheetActionSerializer(serializers.Serializer):
-    reason = serializers.CharField(required=False, allow_blank=True, max_length=300, help_text="Needed when handing in a sheet on behalf of the subject teacher.")
-
-
-class GeneratePapersSerializer(serializers.Serializer):
-    class_levels = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
-    subjects = serializers.ListField(child=serializers.UUIDField(), required=False)
-    max_score = serializers.IntegerField(required=False, default=100, min_value=1, max_value=1000)
-
-
-class ApplyGradingPresetSerializer(serializers.Serializer):
-    preset = serializers.CharField()
-    class_levels = serializers.ListField(child=serializers.UUIDField(), allow_empty=False)
-    replace = serializers.BooleanField(required=False, default=False)
 
 
 class AssessmentSerializer(serializers.ModelSerializer):
@@ -59,29 +40,15 @@ class AssessmentSerializer(serializers.ModelSerializer):
     session_name = serializers.CharField(source="session.name", read_only=True, default=None)
     session_status = serializers.CharField(source="session.status", read_only=True, default=None)
     assessment_type = serializers.ChoiceField(choices=Assessment.AssessmentType.choices, required=False)
-    # Optional once the school has a result scheme: inside an exam set the weights only need to be relative to each other.
-    weight_percent = serializers.IntegerField(required=False, min_value=0, max_value=1000)
-    entry_basis = serializers.SerializerMethodField(help_text="How this person may enter marks here: own, on_behalf (a reason is needed) or admin.")
 
     class Meta:
         model = Assessment
         fields = [
             "id", "term", "subject", "class_level", "stream",
             "name", "assessment_type", "max_score", "weight_percent", "date",
-            "type_ref", "type_name", "session", "session_name", "session_status", "submitted_at", "entry_basis",
+            "type_ref", "type_name", "session", "session_name", "session_status",
         ]
-        read_only_fields = ["id", "submitted_at"]
-
-    def get_entry_basis(self, obj) -> str | None:
-        request = self.context.get("request")
-        if request is None or not request.user.is_authenticated:
-            return None
-        from apps.assessments.entry_rules import EntryScope
-
-        scope = self.context.get("entry_scope")
-        if scope is None:
-            scope = self.context["entry_scope"] = EntryScope(request.user)  # once for the whole list
-        return scope.basis(obj)
+        read_only_fields = ["id"]
 
     def validate(self, attrs):
         ref = attrs.get("type_ref")
@@ -99,36 +66,14 @@ class AssessmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("This assessment belongs to a closed exam session. Reopen the session before changing it.")
         if self.instance and TermResult.objects.filter(subject=self.instance.subject, term=self.instance.term, is_locked=True).exists():
             raise serializers.ValidationError("Report cards were already published for this subject and term, so its assessments cannot be changed.")
+        # Weights for one subject in one term and class must never add up to more than 100%.
         get = lambda k: attrs.get(k, getattr(self.instance, k, None))
-        request = self.context.get("request")
-        under_scheme = False
-        if request is not None and not self.instance:
-            from django.core.exceptions import ValidationError as DjangoValidationError
-
-            from apps.assessments import flow
-            from apps.assessments.entry_rules import EntryScope
-
-            placement = Assessment(term=attrs["term"], subject=attrs["subject"], class_level=attrs.get("class_level"), stream=attrs.get("stream"))
-            if EntryScope(request.user).basis(placement) is None:
-                raise serializers.ValidationError({"non_field_errors": ["You are not assigned to teach this subject in this class this term."]})
-            try:
-                under_scheme = flow.prepare_new_assessment(attrs=attrs, actor=request.user)
-            except DjangoValidationError as exc:
-                raise serializers.ValidationError({"non_field_errors": exc.messages})
-        elif request is not None and self.instance:
-            from apps.assessments import flow
-
-            under_scheme = flow.scheme_in_force(request.user.school_id)
-        if not under_scheme:
-            if not self.instance and attrs.get("weight_percent") is None:
-                raise serializers.ValidationError({"weight_percent": "Give this assessment's weight."})
-            # Without a result scheme, the weights for one subject in one term and class must never add up to more than 100%.
-            peers = Assessment.objects.filter(term=get("term"), subject=get("subject"), stream=get("stream"), class_level=get("class_level"))
-            if self.instance:
-                peers = peers.exclude(pk=self.instance.pk)
-            total = sum(peers.values_list("weight_percent", flat=True)) + (get("weight_percent") or 0)
-            if total > 100:
-                raise serializers.ValidationError({"weight_percent": f"The weights for this subject in this term would add up to {total}%. They must not exceed 100%."})
+        peers = Assessment.objects.filter(term=get("term"), subject=get("subject"), stream=get("stream"), class_level=get("class_level"))
+        if self.instance:
+            peers = peers.exclude(pk=self.instance.pk)
+        total = sum(peers.values_list("weight_percent", flat=True)) + (get("weight_percent") or 0)
+        if total > 100:
+            raise serializers.ValidationError({"weight_percent": f"The weights for this subject in this term would add up to {total}%. They must not exceed 100%."})
         return attrs
 
 
@@ -151,7 +96,7 @@ class TermResultSerializer(serializers.ModelSerializer):
         model = TermResult
         fields = [
             "id", "pupil", "subject", "term", "continuous_score", "exam_score",
-            "final_score", "grade_label", "points", "class_position", "is_locked", "set_scores",
+            "final_score", "grade_label", "points", "class_position", "is_locked",
         ]
         read_only_fields = fields
 
@@ -208,13 +153,12 @@ class ResultPolicySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ResultPolicy
-        fields = ["annual_method", "term_weights", "promotion_basis", "promotion_set_type", "promotion_min_average", "promotion_subject_min", "promotion_required_subjects"]
+        fields = ["annual_method", "term_weights", "promotion_min_average", "promotion_subject_min", "promotion_required_subjects"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Resolved per request so it is limited to the signed-in school (a class-level queryset is built before any school is known).
         self.fields["promotion_required_subjects"].child_relation.queryset = Subject.objects.all()
-        self.fields["promotion_set_type"].queryset = ExamSetType.objects.all()
 
 
 class AnnualScopeSerializer(serializers.Serializer):
@@ -249,37 +193,3 @@ class CommentPhraseSerializer(serializers.ModelSerializer):
         if not (0 <= lo <= hi <= 100):
             raise serializers.ValidationError("The average range must be between 0 and 100, lowest first.")
         return attrs
-
-
-class ExamSetTypeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ExamSetType
-        fields = ["id", "name", "kind", "sequence", "is_active"]
-        read_only_fields = ["id"]
-
-
-class SchemeComponentSerializer(serializers.Serializer):
-    set_type = serializers.UUIDField()
-    weight_percent = serializers.DecimalField(max_digits=5, decimal_places=2, required=False, default=0)
-    included = serializers.BooleanField(required=False, default=True)
-
-
-class ResultSchemeSerializer(serializers.Serializer):
-    name = serializers.CharField(max_length=100)
-    class_level = serializers.UUIDField(required=False, allow_null=True, default=None)
-    effective_from = serializers.DateField(required=False, allow_null=True, default=None)
-    method = serializers.ChoiceField(choices=ResultScheme.Method.choices)
-    best_n = serializers.IntegerField(required=False, allow_null=True, default=None)
-    missing_rule = serializers.ChoiceField(choices=ResultScheme.MissingRule.choices, required=False, default="rescale")
-    is_active = serializers.BooleanField(required=False, default=True)
-    components = SchemeComponentSerializer(many=True)
-
-
-def scheme_row(scheme) -> dict:
-    return {
-        "id": str(scheme.id), "name": scheme.name, "class_level": str(scheme.class_level_id) if scheme.class_level_id else None,
-        "class_level_name": scheme.class_level.name if scheme.class_level_id else "All classes", "effective_from": scheme.effective_from,
-        "method": scheme.method, "best_n": scheme.best_n, "missing_rule": scheme.missing_rule, "is_active": scheme.is_active,
-        "components": [{"set_type": str(c.set_type_id), "set_type_name": c.set_type.name, "weight_percent": str(c.weight_percent), "included": c.included}
-                       for c in scheme.components.select_related("set_type").order_by("set_type__sequence")],
-    }

@@ -268,57 +268,6 @@ export interface paths {
         patch: operations["academics_class_subjects_partial_update"];
         trace?: never;
     };
-    "/api/v1/academics/class-subjects/bulk-assign/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Give subjects to classes for a year. Adds only what is missing; nothing existing is removed. Safe to repeat. */
-        post: operations["academics_class_subjects_bulk_assign_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/academics/class-subjects/bulk-remove/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Take subjects off classes for a year. Only the pairs named are removed. */
-        post: operations["academics_class_subjects_bulk_remove_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/academics/class-subjects/summary/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Per class: how many subjects, and which; plus subjects nobody takes and classes with none. */
-        get: operations["academics_class_subjects_summary_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/academics/streams/": {
         parameters: {
             query?: never;
@@ -559,54 +508,6 @@ export interface paths {
         patch: operations["academics_terms_partial_update"];
         trace?: never;
     };
-    "/api/v1/academics/terms/{id}/close/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description Shared base: every viewset here needs the same
-         *     get_queryset()-not-class-attribute pattern (Phase 1 lesson — a
-         *     class-level `queryset =` bakes in an empty result at import time,
-         *     before any tenant context exists), the same perform_create, and
-         *     the same view/edit permission split (Part 3's granular
-         *     view/create/edit/approve/delete/export flags).
-         */
-        post: operations["academics_terms_close_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/academics/terms/{id}/reopen/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @description Shared base: every viewset here needs the same
-         *     get_queryset()-not-class-attribute pattern (Phase 1 lesson — a
-         *     class-level `queryset =` bakes in an empty result at import time,
-         *     before any tenant context exists), the same perform_create, and
-         *     the same view/edit permission split (Part 3's granular
-         *     view/create/edit/approve/delete/export flags).
-         */
-        post: operations["academics_terms_reopen_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/academics/terms/{id}/set-current/": {
         parameters: {
             query?: never;
@@ -625,262 +526,6 @@ export interface paths {
          *     view/create/edit/approve/delete/export flags).
          */
         post: operations["academics_terms_set_current_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/audit-log/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["admin_audit_log_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/audit-log/xlsx/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["admin_audit_log_xlsx_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/custom-roles/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["admin_custom_roles_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/custom-roles/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["admin_custom_roles_update"];
-        post?: never;
-        delete: operations["admin_custom_roles_destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/me/change-password/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["admin_me_change_password_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/roles/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["admin_roles_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/settings/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["admin_settings_retrieve"];
-        put: operations["admin_settings_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["admin_users_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["admin_users_partial_update"];
-        trace?: never;
-    };
-    "/api/v1/admin/users/{id}/reset-password/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["admin_users_reset_password_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/catalogue/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["approvals_catalogue_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/policies/{key}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["approvals_policies_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/requests/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["approvals_requests_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/requests/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["approvals_request_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/requests/{id}/cancel/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["approvals_requests_cancel_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/approvals/requests/{id}/decide/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["approvals_requests_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1020,40 +665,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assessments/{id}/submit/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Hand in this mark sheet. Every pupil needs a mark, or to be marked absent or excused. */
-        post: operations["assessments_submit_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/{id}/unsubmit/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Take a handed-in sheet back to correct it. */
-        post: operations["assessments_unsubmit_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assessments/analysis/": {
         parameters: {
             query?: never;
@@ -1153,48 +764,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assessments/grading-presets/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description `POST /assessments/grading-presets/` — give class levels their own grading scale from a starter preset. */
-        get: operations["assessments_grading_presets_retrieve"];
-        put?: never;
-        /** @description `POST /assessments/grading-presets/` — give class levels their own grading scale from a starter preset. */
-        post: operations["assessments_grading_presets_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/my-scope/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description `GET /assessments/my-scope/` — which classes and subjects this person may enter marks for.
-         *
-         *     A subject teacher gets only the subjects assigned to them (basis "own"). A class teacher also gets every other
-         *     subject of their own class (basis "on_behalf": a reason is asked for each). Head teachers, administrators and the
-         *     Director of Studies are not restricted: `restricted` is false and they choose freely; each sheet then says how they
-         *     may enter on it (`entry_basis`).
-         */
-        get: operations["assessments_my_scope_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assessments/phrases/": {
         parameters: {
             query?: never;
@@ -1249,38 +818,6 @@ export interface paths {
         head?: never;
         /** @description The school's year-end rules: how terms combine, and what promotion needs. */
         patch: operations["assessments_policy_partial_update"];
-        trace?: never;
-    };
-    "/api/v1/assessments/remark-requests/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["assessments_remark_requests_retrieve"];
-        put?: never;
-        post: operations["assessments_remark_requests_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/remark-requests/{id}/decide/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["assessments_remark_requests_decide_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/assessments/remarks/": {
@@ -1414,38 +951,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assessments/schemes/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["assessments_schemes_retrieve"];
-        put?: never;
-        post: operations["assessments_schemes_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/schemes/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["assessments_schemes_update"];
-        post?: never;
-        delete: operations["assessments_schemes_destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assessments/sessions/": {
         parameters: {
             query?: never;
@@ -1501,23 +1006,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assessments/sessions/{id}/generate-papers/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Create one paper per subject for each chosen class level, so teachers do not create exam papers one by one. */
-        post: operations["assessments_sessions_generate_papers_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assessments/sessions/{id}/moderation/": {
         parameters: {
             query?: never;
@@ -1527,78 +1015,6 @@ export interface paths {
         };
         /** @description Every assessment in the session with its checks. */
         get: operations["assessments_sessions_moderation_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/sessions/{id}/readiness/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Which mark sheets of this exam event are handed in, and which are still waiting. */
-        get: operations["assessments_sessions_readiness_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/set-types/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator). */
-        get: operations["assessments_set_types_list"];
-        put?: never;
-        /** @description Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator). */
-        post: operations["assessments_set_types_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assessments/set-types/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator). */
-        get: operations["assessments_set_types_retrieve"];
-        /** @description Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator). */
-        put: operations["assessments_set_types_update"];
-        post?: never;
-        /** @description Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator). */
-        delete: operations["assessments_set_types_destroy"];
-        options?: never;
-        head?: never;
-        /** @description Anyone who can see assessments may read the setup; changing it needs academics_structure.edit (director of studies, administrator). */
-        patch: operations["assessments_set_types_partial_update"];
-        trace?: never;
-    };
-    "/api/v1/assessments/setup-status/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description `GET /assessments/setup-status/` — where the school stands on components, result scheme and grading per class level. */
-        get: operations["assessments_setup_status_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2657,39 +2073,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/guardians/feedback/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Staff inbox of parent comments; each role sees only the topics it handles. */
-        get: operations["parent_feedback_inbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/guardians/feedback/{id}/reply/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["parent_feedback_reply"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/guardians/pupil-links/": {
         parameters: {
             query?: never;
@@ -3144,24 +2527,6 @@ export interface paths {
         patch: operations["parent_child_emergency"];
         trace?: never;
     };
-    "/api/v1/parent/children/{pupil_id}/feedback/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description A parent's comments about one of their own children, and any replies. */
-        get: operations["parent_child_feedback_list"];
-        put?: never;
-        /** @description A parent's comments about one of their own children, and any replies. */
-        post: operations["parent_child_feedback_send"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/parent/children/{pupil_id}/homework/": {
         parameters: {
             query?: never;
@@ -3474,103 +2839,6 @@ export interface paths {
          *     regardless of that.
          */
         post: operations["payments_webhooks_mobile_money_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/approvals/schools/{school_id}/switches/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["platform_approvals_schools_switches_retrieve"];
-        put: operations["platform_approvals_schools_switches_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/permissions/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["platform_permissions_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/roles/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["platform_roles_retrieve"];
-        put?: never;
-        post: operations["platform_roles_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/roles/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["platform_roles_update"];
-        post?: never;
-        delete: operations["platform_roles_destroy"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/roles/builtin/{role}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["platform_roles_builtin_retrieve"];
-        put: operations["platform_roles_builtin_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/schools/{school_id}/open/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description `POST /platform/schools/<id>/open/` — enter one school as the platform administrator (see svc.open_school). */
-        post: operations["platform_open_school"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4231,15 +3499,25 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Platform-admin-only provisioning surface (Phase 1 Definition of
-         *     Done: "a school can be provisioned and an admin can log in").
-         *     `School` rows are not tenant-scoped by definition (it IS the
-         *     tenant) so this view manually restricts the queryset instead of
-         *     relying on TenantScopedManager.
+         * @description The schools list. For a Platform Super Administrator this is the home screen: every school on the
+         *     platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+         *     Every school is its own independent tenant — this view is the only place the platform administrator sees
+         *     them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+         *
+         *     Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+         *     the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
          */
         get: operations["schools_list"];
         put?: never;
-        /** @description Provision a school and, when `admin` is given, its first School Administrator, in one step. */
+        /**
+         * @description The schools list. For a Platform Super Administrator this is the home screen: every school on the
+         *     platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+         *     Every school is its own independent tenant — this view is the only place the platform administrator sees
+         *     them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+         *
+         *     Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+         *     the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
+         */
         post: operations["schools_create"];
         delete?: never;
         options?: never;
@@ -4255,15 +3533,64 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Platform-admin-only provisioning surface (Phase 1 Definition of
-         *     Done: "a school can be provisioned and an admin can log in").
-         *     `School` rows are not tenant-scoped by definition (it IS the
-         *     tenant) so this view manually restricts the queryset instead of
-         *     relying on TenantScopedManager.
+         * @description The schools list. For a Platform Super Administrator this is the home screen: every school on the
+         *     platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+         *     Every school is its own independent tenant — this view is the only place the platform administrator sees
+         *     them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+         *
+         *     Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+         *     the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
          */
         get: operations["schools_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description The schools list. For a Platform Super Administrator this is the home screen: every school on the
+         *     platform, searchable, with create, edit, suspend/reactivate/archive and "open" (`POST /schools/{id}/enter/`).
+         *     Every school is its own independent tenant — this view is the only place the platform administrator sees
+         *     them side by side, and it only exposes the school's own details and headline counts, never what is inside it.
+         *
+         *     Everyone else only ever sees their own school. `School` rows are not tenant-scoped by definition (it IS
+         *     the tenant) so this view restricts the queryset itself instead of relying on TenantScopedManager.
+         */
+        patch: operations["schools_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/schools/{id}/enter/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Opens this school for the platform administrator. Returns a token pair that works like the school
+         *     administrator's own sign-in, but only for this one school — set up its academic years, classes, staff
+         *     and so on from the normal screens. The platform token is untouched, so the app can go back to the list.
+         */
+        post: operations["schools_enter_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schools/{id}/set-status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Suspend, reactivate or archive a school. Takes effect on the school's very next request. */
+        post: operations["schools_set_status_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4426,15 +3753,15 @@ export interface paths {
         patch: operations["schools_me_features_partial_update"];
         trace?: never;
     };
-    "/api/v1/schools/me/setup-status/": {
+    "/api/v1/schools/platform-overview/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description `GET /schools/me/setup-status/` — what the school still has to set up (warnings shown until done). */
-        get: operations["school_setup_status"];
+        /** @description Headline numbers across the whole platform, and one row of counts per school. */
+        get: operations["schools_platform_overview_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4620,38 +3947,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["timetable_partial_update"];
-        trace?: never;
-    };
-    "/api/v1/timetable/periods/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["timetable_periods_list"];
-        put?: never;
-        post: operations["timetable_periods_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/timetable/periods/{id}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["timetable_periods_retrieve"];
-        put: operations["timetable_periods_update"];
-        post?: never;
-        delete: operations["timetable_periods_destroy"];
-        options?: never;
-        head?: never;
-        patch: operations["timetable_periods_partial_update"];
         trace?: never;
     };
     "/api/v1/transport/assignments/": {
@@ -4860,7 +4155,7 @@ export interface components {
             /** Format: date */
             end_date: string;
             readonly is_current: boolean;
-            readonly status: components["schemas"]["StatusDa1Enum"];
+            readonly status: components["schemas"]["AcademicYearStatusEnum"];
         };
         AcademicYearRequest: {
             /** @description e.g. "2026" */
@@ -4870,6 +4165,12 @@ export interface components {
             /** Format: date */
             end_date: string;
         };
+        /**
+         * @description * `open` - Open
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        AcademicYearStatusEnum: "open" | "closed";
         AccessGrant: {
             /** Format: uuid */
             staff: string;
@@ -4982,11 +4283,6 @@ export interface components {
         AdvanceSessionRequest: {
             to: components["schemas"]["ToDb0Enum"];
             reason?: string;
-            /**
-             * @description Close even though mark sheets are not all submitted (needs a reason).
-             * @default false
-             */
-            allow_incomplete: boolean;
         };
         Announcement: {
             /** Format: uuid */
@@ -5040,12 +4336,6 @@ export interface components {
             credit_minor_units: number;
             outstanding_minor_units: number;
         };
-        ApplyGradingPresetRequest: {
-            preset: string;
-            class_levels: string[];
-            /** @default false */
-            replace: boolean;
-        };
         Assessment: {
             /** Format: uuid */
             readonly id: string;
@@ -5060,7 +4350,8 @@ export interface components {
             name: string;
             assessment_type?: components["schemas"]["AssessmentTypeEnum"];
             max_score: number;
-            weight_percent?: number;
+            /** @description This assessment's weight toward the final term mark */
+            weight_percent: number;
             /** Format: date */
             date?: string | null;
             /** Format: uuid */
@@ -5070,10 +4361,6 @@ export interface components {
             session?: string | null;
             readonly session_name: string;
             readonly session_status: string;
-            /** Format: date-time */
-            readonly submitted_at: string | null;
-            /** @description How this person may enter marks here: own, on_behalf (a reason is needed) or admin. */
-            readonly entry_basis: string | null;
         };
         AssessmentRequest: {
             /** Format: uuid */
@@ -5087,7 +4374,8 @@ export interface components {
             name: string;
             assessment_type?: components["schemas"]["AssessmentTypeEnum"];
             max_score: number;
-            weight_percent?: number;
+            /** @description This assessment's weight toward the final term mark */
+            weight_percent: number;
             /** Format: date */
             date?: string | null;
             /** Format: uuid */
@@ -5196,22 +4484,6 @@ export interface components {
             readonly has_letterhead: boolean;
             /** Format: date-time */
             readonly updated_at: string | null;
-        };
-        /** @description Subjects x classes for one academic year. Either list them, or say "all" (so new classes and subjects are included). */
-        BulkClassSubjectRequest: {
-            /** Format: uuid */
-            academic_year: string;
-            subjects?: string[];
-            class_levels?: string[];
-            /** @default false */
-            all_subjects: boolean;
-            /** @default false */
-            all_class_levels: boolean;
-            /**
-             * @description Only count what would change; save nothing.
-             * @default false
-             */
-            dry_run: boolean;
         };
         BulkMarkAttendanceRequest: {
             /** Format: date */
@@ -5329,10 +4601,6 @@ export interface components {
          * @enum {string}
          */
         CategoryEnum: "continuous" | "exam";
-        ChangeOwnPasswordRequest: {
-            old_password: string;
-            new_password: string;
-        };
         ChangePasswordRequest: {
             current_password: string;
             new_password: string;
@@ -5361,10 +4629,6 @@ export interface components {
             emergency: {
                 [key: string]: string;
             };
-        };
-        ChildFeedbackRequest: {
-            topic: string;
-            message: string;
         };
         ChildSummary: {
             /** Format: uuid */
@@ -5555,7 +4819,6 @@ export interface components {
          *     * `school_admin` - School Administrator
          *     * `head_teacher` - Head Teacher
          *     * `deputy_head_teacher` - Deputy Head Teacher
-         *     * `director_of_studies` - Director of Studies
          *     * `teacher` - Teacher
          *     * `class_teacher` - Class Teacher
          *     * `bursar` - Bursar / Finance Officer
@@ -5567,17 +4830,13 @@ export interface components {
          *     * `other_staff` - Other configurable staff role
          * @enum {string}
          */
-        CreateStaffRoleEnum: "platform_super_admin" | "school_admin" | "head_teacher" | "deputy_head_teacher" | "director_of_studies" | "teacher" | "class_teacher" | "bursar" | "registrar" | "librarian" | "store_officer" | "parent" | "pupil" | "other_staff";
+        CreateStaffRoleEnum: "platform_super_admin" | "school_admin" | "head_teacher" | "deputy_head_teacher" | "teacher" | "class_teacher" | "bursar" | "registrar" | "librarian" | "store_officer" | "parent" | "pupil" | "other_staff";
         /**
          * @description * `thematic` - Thematic
          *     * `subject_based` - Subject-based
          * @enum {string}
          */
         CurriculumModeEnum: "thematic" | "subject_based";
-        CustomRoleRequest: {
-            name: string;
-            permissions: string[];
-        };
         DailyAttendance: {
             /** Format: date */
             date: string;
@@ -5609,16 +4868,12 @@ export interface components {
          */
         DayOfWeekEnum: 1 | 2 | 3 | 4 | 5;
         /**
-         * @description * `approve` - approve
-         *     * `reject` - reject
+         * @description * `promote` - Promoted
+         *     * `repeat` - To repeat the class
+         *     * `conditional` - Promoted on trial
          * @enum {string}
          */
-        DecideDecisionEnum: "approve" | "reject";
-        DecideRequest: {
-            decision: components["schemas"]["DecideDecisionEnum"];
-            /** @default  */
-            note: string;
-        };
+        DecisionEnum: "promote" | "repeat" | "conditional";
         /**
          * @description * `sms` - SMS
          *     * `email` - Email
@@ -5771,10 +5026,6 @@ export interface components {
             /** Format: uuid */
             term: string;
             name: string;
-            /** Format: uuid */
-            set_type?: string | null;
-            readonly set_type_name: string;
-            readonly set_type_kind: string;
             readonly status: components["schemas"]["StatusDb0Enum"];
             /** Format: date-time */
             readonly status_changed_at: string | null;
@@ -5784,28 +5035,6 @@ export interface components {
             /** Format: uuid */
             term: string;
             name: string;
-            /** Format: uuid */
-            set_type?: string | null;
-        };
-        ExamSetType: {
-            /** Format: uuid */
-            readonly id: string;
-            name: string;
-            kind?: components["schemas"]["ExamSetTypeKindEnum"];
-            sequence?: number;
-            is_active?: boolean;
-        };
-        /**
-         * @description * `exam` - Exam set
-         *     * `continuous` - Continuous assessment
-         * @enum {string}
-         */
-        ExamSetTypeKindEnum: "exam" | "continuous";
-        ExamSetTypeRequest: {
-            name: string;
-            kind?: components["schemas"]["ExamSetTypeKindEnum"];
-            sequence?: number;
-            is_active?: boolean;
         };
         /** @description The optional modules a School Admin can switch on or off. All default to off. */
         FeatureToggles: {
@@ -5869,26 +5098,11 @@ export interface components {
          * @enum {string}
          */
         FeeStructureStatusEnum: "draft" | "published";
-        FeedbackReplyRequest: {
-            reply: string;
-        };
         FeesBlock: {
             balance: number;
             credit: number;
             invoices: components["schemas"]["InvoiceView"][];
             payments: components["schemas"]["PaymentView"][];
-        };
-        /** @description The first School Administrator created together with a new school (platform administrator only). */
-        FirstSchoolAdmin: {
-            username_or_phone: string;
-            email?: string;
-        };
-        /** @description The first School Administrator created together with a new school (platform administrator only). */
-        FirstSchoolAdminRequest: {
-            username_or_phone: string;
-            /** @description Leave empty to have one generated; it is shown once. */
-            password?: string;
-            email?: string;
         };
         ForgotPasswordRequest: {
             school: string;
@@ -5900,12 +5114,6 @@ export interface components {
          * @enum {string}
          */
         GenderEnum: "F" | "M";
-        GeneratePapersRequest: {
-            class_levels: string[];
-            subjects?: string[];
-            /** @default 100 */
-            max_score: number;
-        };
         GradingBand: {
             /** Format: uuid */
             readonly id: string;
@@ -6277,12 +5485,6 @@ export interface components {
          * @enum {string}
          */
         MethodB3cEnum: "cash" | "bank" | "mobile_money";
-        /**
-         * @description * `rescale` - Ignore a set that was not sat and rescale the rest
-         *     * `zero` - Count a set that was not sat as zero
-         * @enum {string}
-         */
-        MissingRuleEnum: "rescale" | "zero";
         MoveApplicationRequest: {
             to: components["schemas"]["To321Enum"];
             /** @default  */
@@ -6332,9 +5534,6 @@ export interface components {
         OfflineSyncResult: {
             applied: components["schemas"]["PupilAttendance"][];
             conflicts: components["schemas"]["OfflineSyncConflict"][];
-        };
-        OpenSchoolRequest: {
-            reason?: string;
         };
         OutstandingFeeRow: {
             pupil: string;
@@ -6713,19 +5912,6 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Payment"][];
         };
-        PaginatedPeriodList: {
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
-             */
-            previous?: string | null;
-            results: components["schemas"]["Period"][];
-        };
         PaginatedPupilAttendanceList: {
             /**
              * Format: uri
@@ -7028,6 +6214,7 @@ export interface components {
             name?: string;
             assessment_type?: components["schemas"]["AssessmentTypeEnum"];
             max_score?: number;
+            /** @description This assessment's weight toward the final term mark */
             weight_percent?: number;
             /** Format: date */
             date?: string | null;
@@ -7107,14 +6294,6 @@ export interface components {
             /** Format: uuid */
             term?: string;
             name?: string;
-            /** Format: uuid */
-            set_type?: string | null;
-        };
-        PatchedExamSetTypeRequest: {
-            name?: string;
-            kind?: components["schemas"]["ExamSetTypeKindEnum"];
-            sequence?: number;
-            is_active?: boolean;
         };
         /** @description The optional modules a School Admin can switch on or off. All default to off. */
         PatchedFeatureTogglesRequest: {
@@ -7192,21 +6371,6 @@ export interface components {
         PatchedParentEmailRequest: {
             email?: string;
         };
-        PatchedPeriodRequest: {
-            /**
-             * Format: uuid
-             * @description Leave empty for a period that applies to every class.
-             */
-            class_level?: string | null;
-            number?: number;
-            label?: string;
-            /** Format: time */
-            start_time?: string;
-            /** Format: time */
-            end_time?: string;
-            /** @description A break or lunch: nothing can be scheduled in it. */
-            is_break?: boolean;
-        };
         /** @description Read: the whole bio sheet. Write (PATCH): any subset of the identity and profile fields. */
         PatchedPupilProfileRequest: {
             first_name?: string;
@@ -7254,12 +6418,6 @@ export interface components {
         PatchedResultPolicyRequest: {
             annual_method?: components["schemas"]["AnnualMethodEnum"];
             term_weights?: unknown;
-            promotion_basis?: components["schemas"]["PromotionBasisEnum"];
-            /**
-             * Format: uuid
-             * @description Used when the basis is one exam set in the last term
-             */
-            promotion_set_type?: string | null;
             /** Format: decimal */
             promotion_min_average?: string;
             /**
@@ -7268,6 +6426,17 @@ export interface components {
              */
             promotion_subject_min?: string;
             promotion_required_subjects?: string[];
+        };
+        PatchedSchoolRequest: {
+            name?: string;
+            short_code?: string;
+            motto?: string;
+            logo_url?: string;
+            registration_number?: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            subscription_tier?: string;
         };
         /** @description What a staff member may change about themselves. */
         PatchedSelfStaffRequest: {
@@ -7345,9 +6514,7 @@ export interface components {
         };
         PatchedTimetableSlotRequest: {
             /** Format: uuid */
-            class_level?: string | null;
-            /** Format: uuid */
-            stream?: string | null;
+            stream?: string;
             /** Format: uuid */
             subject?: string;
             /** Format: uuid */
@@ -7365,14 +6532,6 @@ export interface components {
         PatchedTransportRouteRequest: {
             name?: string;
             vehicle_info?: string;
-        };
-        PatchedUserUpdateRequest: {
-            role?: string;
-            /** Format: uuid */
-            custom_role?: string | null;
-            /** Format: uuid */
-            platform_role?: string | null;
-            is_active?: boolean;
         };
         PayRequestRequest: {
             /** @description Whole Uganda shillings */
@@ -7453,38 +6612,6 @@ export interface components {
             created_at: string;
             receipt_number: string;
         };
-        Period: {
-            /** Format: uuid */
-            readonly id: string;
-            /**
-             * Format: uuid
-             * @description Leave empty for a period that applies to every class.
-             */
-            class_level?: string | null;
-            number: number;
-            label?: string;
-            /** Format: time */
-            start_time: string;
-            /** Format: time */
-            end_time: string;
-            /** @description A break or lunch: nothing can be scheduled in it. */
-            is_break?: boolean;
-        };
-        PeriodRequest: {
-            /**
-             * Format: uuid
-             * @description Leave empty for a period that applies to every class.
-             */
-            class_level?: string | null;
-            number: number;
-            label?: string;
-            /** Format: time */
-            start_time: string;
-            /** Format: time */
-            end_time: string;
-            /** @description A break or lunch: nothing can be scheduled in it. */
-            is_break?: boolean;
-        };
         /**
          * @description * `full` - Full
          *     * `view_only` - View Only
@@ -7498,19 +6625,6 @@ export interface components {
         PhotoUploadRequest: {
             /** Format: binary */
             file: string;
-        };
-        PlatformRoleRequest: {
-            name: string;
-            /** @default  */
-            description: string;
-            permissions?: string[];
-            /** @default true */
-            is_active: boolean;
-        };
-        PolicyRequest: {
-            chain: {
-                [key: string]: unknown;
-            }[];
         };
         PortalAccountCreated: {
             username: string;
@@ -7527,27 +6641,12 @@ export interface components {
             /** @default promoted */
             enrollment_type: components["schemas"]["EnrollmentTypeEnum"];
         };
-        /**
-         * @description * `annual` - The year's result (the terms combined as above)
-         *     * `last_term` - The last term's result
-         *     * `last_term_set` - One exam set in the last term (e.g. End of term)
-         *     * `best_set` - Each subject's best exam set in the year
-         * @enum {string}
-         */
-        PromotionBasisEnum: "annual" | "last_term" | "last_term_set" | "best_set";
-        /**
-         * @description * `promote` - Promoted
-         *     * `repeat` - To repeat the class
-         *     * `conditional` - Promoted on trial
-         * @enum {string}
-         */
-        PromotionDecisionDecisionEnum: "promote" | "repeat" | "conditional";
         PromotionDecisionRequest: {
             /** Format: uuid */
             pupil: string;
             /** Format: uuid */
             academic_year: string;
-            decision: components["schemas"]["PromotionDecisionDecisionEnum"];
+            decision: components["schemas"]["DecisionEnum"];
             reason?: string;
         };
         PublishReportCardsRequest: {
@@ -7653,7 +6752,6 @@ export interface components {
             admission_number: string;
             class_level: string | null;
             stream: string | null;
-            label: string;
         };
         PupilRequest: {
             admission_number: string;
@@ -7796,20 +6894,6 @@ export interface components {
          * @enum {string}
          */
         RelationshipTypeEnum: "mother" | "father" | "guardian" | "other";
-        RemarkDecisionRequest: {
-            approve: boolean;
-            /** @default  */
-            note: string;
-        };
-        RemarkRequestCreateRequest: {
-            /** Format: uuid */
-            assessment: string;
-            /** Format: uuid */
-            pupil: string;
-            /** Format: decimal */
-            new_score: string;
-            reason: string;
-        };
         RemarkSaveRequest: {
             /** Format: uuid */
             pupil: string;
@@ -7822,9 +6906,6 @@ export interface components {
         ReopenRequest: {
             /** Format: date */
             date: string;
-            reason: string;
-        };
-        ReopenTermRequestRequest: {
             reason: string;
         };
         ReportCard: {
@@ -7859,12 +6940,6 @@ export interface components {
         ResultPolicy: {
             annual_method?: components["schemas"]["AnnualMethodEnum"];
             term_weights?: unknown;
-            promotion_basis?: components["schemas"]["PromotionBasisEnum"];
-            /**
-             * Format: uuid
-             * @description Used when the basis is one exam set in the last term
-             */
-            promotion_set_type?: string | null;
             /** Format: decimal */
             promotion_min_average?: string;
             /**
@@ -7881,27 +6956,6 @@ export interface components {
             grade: string;
             class_position: number | null;
         };
-        /**
-         * @description * `weighted` - Weighted by percentage
-         *     * `average` - Average of the sets
-         *     * `best_n` - Average of the best N sets
-         * @enum {string}
-         */
-        ResultSchemeMethodEnum: "weighted" | "average" | "best_n";
-        ResultSchemeRequest: {
-            name: string;
-            /** Format: uuid */
-            class_level?: string | null;
-            /** Format: date */
-            effective_from?: string | null;
-            method: components["schemas"]["ResultSchemeMethodEnum"];
-            best_n?: number | null;
-            /** @default rescale */
-            missing_rule: components["schemas"]["MissingRuleEnum"];
-            /** @default true */
-            is_active: boolean;
-            components: components["schemas"]["SchemeComponentRequest"][];
-        };
         ReturnBookRequest: {
             /** Format: date */
             returned_date: string;
@@ -7909,25 +6963,6 @@ export interface components {
         ReversePaymentRequest: {
             /** @default  */
             reason: string;
-        };
-        RoleOverrideRequest: {
-            /** Format: uuid */
-            school?: string | null;
-            grants?: string[];
-            revokes?: string[];
-            /** @default  */
-            note: string;
-        };
-        SchemeComponentRequest: {
-            /** Format: uuid */
-            set_type: string;
-            /**
-             * Format: decimal
-             * @default 0.00
-             */
-            weight_percent: string;
-            /** @default true */
-            included: boolean;
         };
         School: {
             /** Format: uuid */
@@ -7940,8 +6975,10 @@ export interface components {
             address?: string;
             phone?: string;
             email?: string;
-            readonly status: components["schemas"]["SchoolStatusEnum"];
+            readonly status: components["schemas"]["Status8c9Enum"];
             subscription_tier?: string;
+            /** Format: date-time */
+            readonly created_at: string;
             readonly config: components["schemas"]["SchoolConfig"];
         };
         SchoolConfig: {
@@ -7958,7 +6995,44 @@ export interface components {
             features_enabled?: unknown;
             data_retention_years?: number;
         };
-        SchoolRequest: {
+        /** @description Shape of GET /schools/platform-overview/ — counts only, never records from inside a school. */
+        SchoolOverview: {
+            totals: {
+                [key: string]: number;
+            };
+            tiers: {
+                [key: string]: unknown;
+            }[];
+            schools: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * @description Platform administrator creating a school. The three `admin_*` fields are optional and create the school's
+         *     first School Administrator in the same step, so the school can sign in straight away.
+         */
+        SchoolProvision: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            short_code: string;
+            motto?: string;
+            logo_url?: string;
+            registration_number?: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            readonly status: components["schemas"]["Status8c9Enum"];
+            subscription_tier?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly config: components["schemas"]["SchoolConfig"];
+        };
+        /**
+         * @description Platform administrator creating a school. The three `admin_*` fields are optional and create the school's
+         *     first School Administrator in the same step, so the school can sign in straight away.
+         */
+        SchoolProvisionRequest: {
             name: string;
             short_code: string;
             motto?: string;
@@ -7968,15 +7042,19 @@ export interface components {
             phone?: string;
             email?: string;
             subscription_tier?: string;
-            admin?: components["schemas"]["FirstSchoolAdminRequest"];
+            admin_username?: string;
+            admin_password?: string;
+            admin_email?: string;
         };
-        /**
-         * @description * `active` - Active
-         *     * `suspended` - Suspended
-         *     * `archived` - Archived
-         * @enum {string}
-         */
-        SchoolStatusEnum: "active" | "suspended" | "archived";
+        /** @description Token pair that opens one school for the platform administrator. */
+        SchoolSession: {
+            access: string;
+            refresh: string;
+        };
+        /** @description Platform administrator suspending, reactivating or archiving a school. */
+        SchoolStatusRequest: {
+            status: components["schemas"]["Status8c9Enum"];
+        };
         ScoreHistory: {
             /** Format: uuid */
             readonly id: string;
@@ -8010,38 +7088,12 @@ export interface components {
             /** Format: uuid */
             class_level?: string | null;
         };
-        Settings: {
-            name: string;
-            motto: string;
-            registration_number: string;
-            address: string;
-            phone: string;
-            email: string;
-            term_count_per_year: number;
-            default_communication_channel: components["schemas"]["DefaultCommunicationChannelEnum"];
-            data_retention_years: number;
-        };
-        SettingsRequest: {
-            name: string;
-            motto: string;
-            registration_number: string;
-            address: string;
-            phone: string;
-            email: string;
-            term_count_per_year: number;
-            default_communication_channel: components["schemas"]["DefaultCommunicationChannelEnum"];
-            data_retention_years: number;
-        };
         /**
          * @description * `male` - Male
          *     * `female` - Female
          * @enum {string}
          */
         SexEnum: "male" | "female";
-        SheetActionRequest: {
-            /** @description Needed when handing in a sheet on behalf of the subject teacher. */
-            reason?: string;
-        };
         Staff: {
             /** Format: uuid */
             readonly id: string;
@@ -8118,18 +7170,19 @@ export interface components {
          * @enum {string}
          */
         Status321Enum: "submitted" | "reviewed" | "waitlisted" | "offered" | "accepted" | "rejected" | "withdrawn";
+        /**
+         * @description * `active` - Active
+         *     * `suspended` - Suspended
+         *     * `archived` - Archived
+         * @enum {string}
+         */
+        Status8c9Enum: "active" | "suspended" | "archived";
         StatusCounts: {
             queued: number;
             sent: number;
             delivered: number;
             failed: number;
         };
-        /**
-         * @description * `open` - Open
-         *     * `closed` - Closed
-         * @enum {string}
-         */
-        StatusDa1Enum: "open" | "closed";
         /**
          * @description * `draft` - Draft
          *     * `marks_open` - Marks open
@@ -8158,11 +7211,9 @@ export interface components {
             readonly id: string;
             /** Format: uuid */
             class_level: string;
-            readonly class_name: string;
             /** Format: uuid */
             academic_year: string;
             name: string;
-            readonly label: string;
             capacity?: number | null;
         };
         StreamRequest: {
@@ -8197,11 +7248,6 @@ export interface components {
             name: string;
             code?: string;
             is_thematic_group?: boolean;
-        };
-        SwitchRequest: {
-            action: string;
-            enabled: boolean;
-            reason: string;
         };
         TeacherAssignment: {
             /** Format: uuid */
@@ -8274,9 +7320,6 @@ export interface components {
              * @description Printed on report cards
              */
             next_term_begins?: string | null;
-            readonly status: components["schemas"]["StatusDa1Enum"];
-            /** Format: date-time */
-            readonly closed_at: string | null;
         };
         TermRequest: {
             /** Format: uuid */
@@ -8313,7 +7356,6 @@ export interface components {
             readonly points: number | null;
             readonly class_position: number | null;
             readonly is_locked: boolean;
-            readonly set_scores: unknown;
         };
         TermResults: {
             /** Format: uuid */
@@ -8343,9 +7385,7 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             /** Format: uuid */
-            class_level?: string | null;
-            /** Format: uuid */
-            stream?: string | null;
+            stream: string;
             /** Format: uuid */
             subject: string;
             /** Format: uuid */
@@ -8362,9 +7402,7 @@ export interface components {
         };
         TimetableSlotRequest: {
             /** Format: uuid */
-            class_level?: string | null;
-            /** Format: uuid */
-            stream?: string | null;
+            stream: string;
             /** Format: uuid */
             subject: string;
             /** Format: uuid */
@@ -8470,11 +7508,6 @@ export interface components {
             csv_content: string;
             /** @default  */
             original_filename: string;
-            /**
-             * Format: uuid
-             * @description Streams are checked against this year (pupils import). Defaults to the current year.
-             */
-            academic_year?: string | null;
         };
         UpsertMedicalRequest: {
             /** Format: uuid */
@@ -8964,83 +7997,6 @@ export interface operations {
             };
         };
     };
-    academics_class_subjects_bulk_assign_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkClassSubjectRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["BulkClassSubjectRequest"];
-                "multipart/form-data": components["schemas"]["BulkClassSubjectRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    academics_class_subjects_bulk_remove_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkClassSubjectRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["BulkClassSubjectRequest"];
-                "multipart/form-data": components["schemas"]["BulkClassSubjectRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    academics_class_subjects_summary_retrieve: {
-        parameters: {
-            query: {
-                academic_year: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     academics_streams_list: {
         parameters: {
             query?: {
@@ -9479,56 +8435,6 @@ export interface operations {
             };
         };
     };
-    academics_terms_close_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this term. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Term"];
-                };
-            };
-        };
-    };
-    academics_terms_reopen_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this term. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReopenTermRequestRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ReopenTermRequestRequest"];
-                "multipart/form-data": components["schemas"]["ReopenTermRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Term"];
-                };
-            };
-        };
-    };
     academics_terms_set_current_create: {
         parameters: {
             query?: never;
@@ -9547,433 +8453,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Term"];
-                };
-            };
-        };
-    };
-    admin_audit_log_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_audit_log_xlsx_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-        };
-    };
-    admin_custom_roles_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomRoleRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["CustomRoleRequest"];
-                "multipart/form-data": components["schemas"]["CustomRoleRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_custom_roles_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomRoleRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["CustomRoleRequest"];
-                "multipart/form-data": components["schemas"]["CustomRoleRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_custom_roles_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    admin_me_change_password_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeOwnPasswordRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ChangeOwnPasswordRequest"];
-                "multipart/form-data": components["schemas"]["ChangeOwnPasswordRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_roles_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_settings_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Settings"];
-                };
-            };
-        };
-    };
-    admin_settings_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SettingsRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SettingsRequest"];
-                "multipart/form-data": components["schemas"]["SettingsRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Settings"];
-                };
-            };
-        };
-    };
-    admin_users_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_users_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedUserUpdateRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedUserUpdateRequest"];
-                "multipart/form-data": components["schemas"]["PatchedUserUpdateRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    admin_users_reset_password_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    approvals_catalogue_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    approvals_policies_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PolicyRequest"];
-                "multipart/form-data": components["schemas"]["PolicyRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    approvals_requests_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    approvals_request_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    approvals_requests_cancel_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    approvals_requests_decide_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecideRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["DecideRequest"];
-                "multipart/form-data": components["schemas"]["DecideRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };
@@ -10279,62 +8758,6 @@ export interface operations {
             };
         };
     };
-    assessments_submit_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this assessment. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SheetActionRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SheetActionRequest"];
-                "multipart/form-data": components["schemas"]["SheetActionRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Assessment"];
-                };
-            };
-        };
-    };
-    assessments_unsubmit_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this assessment. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SheetActionRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SheetActionRequest"];
-                "multipart/form-data": components["schemas"]["SheetActionRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Assessment"];
-                };
-            };
-        };
-    };
     assessments_analysis_retrieve: {
         parameters: {
             query: {
@@ -10470,75 +8893,6 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["PromotionDecisionRequest"];
             };
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_grading_presets_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_grading_presets_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApplyGradingPresetRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ApplyGradingPresetRequest"];
-                "multipart/form-data": components["schemas"]["ApplyGradingPresetRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_my_scope_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -10735,83 +9089,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultPolicy"];
-                };
-            };
-        };
-    };
-    assessments_remark_requests_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_remark_requests_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemarkRequestCreateRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["RemarkRequestCreateRequest"];
-                "multipart/form-data": components["schemas"]["RemarkRequestCreateRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_remark_requests_decide_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemarkDecisionRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["RemarkDecisionRequest"];
-                "multipart/form-data": components["schemas"]["RemarkDecisionRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };
@@ -11042,103 +9319,6 @@ export interface operations {
             };
         };
     };
-    assessments_schemes_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_schemes_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResultSchemeRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ResultSchemeRequest"];
-                "multipart/form-data": components["schemas"]["ResultSchemeRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_schemes_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResultSchemeRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ResultSchemeRequest"];
-                "multipart/form-data": components["schemas"]["ResultSchemeRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_schemes_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     assessments_sessions_list: {
         parameters: {
             query?: {
@@ -11321,36 +9501,6 @@ export interface operations {
             };
         };
     };
-    assessments_sessions_generate_papers_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this exam session. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GeneratePapersRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["GeneratePapersRequest"];
-                "multipart/form-data": components["schemas"]["GeneratePapersRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     assessments_sessions_moderation_retrieve: {
         parameters: {
             query?: never;
@@ -11359,194 +9509,6 @@ export interface operations {
                 /** @description A UUID string identifying this exam session. */
                 id: string;
             };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_sessions_readiness_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this exam session. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    assessments_set_types_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExamSetType"][];
-                };
-            };
-        };
-    };
-    assessments_set_types_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExamSetTypeRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ExamSetTypeRequest"];
-                "multipart/form-data": components["schemas"]["ExamSetTypeRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExamSetType"];
-                };
-            };
-        };
-    };
-    assessments_set_types_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this exam set type. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExamSetType"];
-                };
-            };
-        };
-    };
-    assessments_set_types_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this exam set type. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExamSetTypeRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ExamSetTypeRequest"];
-                "multipart/form-data": components["schemas"]["ExamSetTypeRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExamSetType"];
-                };
-            };
-        };
-    };
-    assessments_set_types_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this exam set type. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    assessments_set_types_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this exam set type. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedExamSetTypeRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedExamSetTypeRequest"];
-                "multipart/form-data": components["schemas"]["PatchedExamSetTypeRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExamSetType"];
-                };
-            };
-        };
-    };
-    assessments_setup_status_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -13937,56 +11899,6 @@ export interface operations {
             };
         };
     };
-    parent_feedback_inbox: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    parent_feedback_reply: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeedbackReplyRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["FeedbackReplyRequest"];
-                "multipart/form-data": components["schemas"]["FeedbackReplyRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     guardians_pupil_links_list: {
         parameters: {
             query?: {
@@ -14807,58 +12719,6 @@ export interface operations {
             };
         };
     };
-    parent_child_feedback_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pupil_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    parent_child_feedback_send: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pupil_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChildFeedbackRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ChildFeedbackRequest"];
-                "multipart/form-data": components["schemas"]["ChildFeedbackRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     parent_child_homework: {
         parameters: {
             query?: never;
@@ -15295,257 +13155,6 @@ export interface operations {
             };
         };
     };
-    platform_approvals_schools_switches_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                school_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_approvals_schools_switches_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                school_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SwitchRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SwitchRequest"];
-                "multipart/form-data": components["schemas"]["SwitchRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_permissions_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_roles_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_roles_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlatformRoleRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PlatformRoleRequest"];
-                "multipart/form-data": components["schemas"]["PlatformRoleRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_roles_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlatformRoleRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PlatformRoleRequest"];
-                "multipart/form-data": components["schemas"]["PlatformRoleRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_roles_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    platform_roles_builtin_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_roles_builtin_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                role: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RoleOverrideRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["RoleOverrideRequest"];
-                "multipart/form-data": components["schemas"]["RoleOverrideRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    platform_open_school: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                school_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["OpenSchoolRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["OpenSchoolRequest"];
-                "multipart/form-data": components["schemas"]["OpenSchoolRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
     pupils_list: {
         parameters: {
             query?: {
@@ -15573,6 +13182,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15594,6 +13204,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15621,6 +13232,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15648,6 +13260,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15669,6 +13282,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15697,6 +13311,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15722,6 +13337,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15742,6 +13358,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15763,6 +13380,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15788,6 +13406,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -15815,6 +13434,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this pupil. */
                 id: string;
             };
             cookie?: never;
@@ -16079,8 +13699,17 @@ export interface operations {
     pupils_enrollments_list: {
         parameters: {
             query?: {
+                academic_year?: string;
+                class_level?: string;
                 /** @description The pagination cursor value. */
                 cursor?: string;
+                pupil?: string;
+                /**
+                 * @description * `active` - Active
+                 *     * `closed` - Closed
+                 */
+                status?: "active" | "closed";
+                stream?: string;
             };
             header?: never;
             path?: never;
@@ -16103,6 +13732,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description A UUID string identifying this enrollment. */
                 id: string;
             };
             cookie?: never;
@@ -16548,6 +14178,10 @@ export interface operations {
             query?: {
                 /** @description The pagination cursor value. */
                 cursor?: string;
+                /** @description Part of a school's name or code. */
+                search?: string;
+                /** @description active, suspended or archived. */
+                status?: string;
             };
             header?: never;
             path?: never;
@@ -16574,9 +14208,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SchoolRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["SchoolRequest"];
-                "multipart/form-data": components["schemas"]["SchoolRequest"];
+                "application/json": components["schemas"]["SchoolProvisionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SchoolProvisionRequest"];
+                "multipart/form-data": components["schemas"]["SchoolProvisionRequest"];
             };
         };
         responses: {
@@ -16585,7 +14219,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["School"];
+                    "application/json": components["schemas"]["SchoolProvision"];
                 };
             };
         };
@@ -16600,6 +14234,81 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["School"];
+                };
+            };
+        };
+    };
+    schools_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSchoolRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSchoolRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSchoolRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["School"];
+                };
+            };
+        };
+    };
+    schools_enter_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolSession"];
+                };
+            };
+        };
+    };
+    schools_set_status_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchoolStatusRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SchoolStatusRequest"];
+                "multipart/form-data": components["schemas"]["SchoolStatusRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -17133,7 +14842,7 @@ export interface operations {
             };
         };
     };
-    school_setup_status: {
+    schools_platform_overview_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -17147,9 +14856,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SchoolOverview"];
                 };
             };
         };
@@ -17576,7 +15283,6 @@ export interface operations {
     timetable_list: {
         parameters: {
             query?: {
-                class_level?: string;
                 /** @description The pagination cursor value. */
                 cursor?: string;
                 /**
@@ -17727,153 +15433,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimetableSlot"];
-                };
-            };
-        };
-    };
-    timetable_periods_list: {
-        parameters: {
-            query?: {
-                class_level?: string;
-                /** @description The pagination cursor value. */
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedPeriodList"];
-                };
-            };
-        };
-    };
-    timetable_periods_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeriodRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PeriodRequest"];
-                "multipart/form-data": components["schemas"]["PeriodRequest"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Period"];
-                };
-            };
-        };
-    };
-    timetable_periods_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this period. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Period"];
-                };
-            };
-        };
-    };
-    timetable_periods_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this period. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PeriodRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PeriodRequest"];
-                "multipart/form-data": components["schemas"]["PeriodRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Period"];
-                };
-            };
-        };
-    };
-    timetable_periods_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this period. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    timetable_periods_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description A UUID string identifying this period. */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedPeriodRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedPeriodRequest"];
-                "multipart/form-data": components["schemas"]["PatchedPeriodRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Period"];
                 };
             };
         };

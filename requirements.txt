@@ -12,3 +12,4 @@ django-cors-headers>=4.9
 reportlab>=4.2
 pypdf>=5.0  # used by the PDF tests to read back what was printed
 openpyxl>=3.1
+whitenoise>=6.7

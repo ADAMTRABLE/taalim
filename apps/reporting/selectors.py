@@ -117,25 +117,22 @@ def attendance_summary_report(*, start_date, end_date, stream=None, class_level=
     elif class_level:
         enrollment_filter["class_level"] = class_level
 
-    from django.db.models import Count, Q
+    pupils = Pupil.objects.filter(
+        enrollments__in=Enrollment.objects.filter(**enrollment_filter)
+    ).distinct()
 
-    pupil_ids = Enrollment.objects.filter(**enrollment_filter).values("pupil_id")
-    counts = {
-        r["pupil_id"]: r
-        for r in PupilAttendance.objects.filter(pupil_id__in=pupil_ids, date__gte=start_date, date__lte=end_date)
-        .values("pupil_id")
-        .annotate(total=Count("id"), present=Count("id", filter=Q(status__in=[PupilAttendance.Status.PRESENT, PupilAttendance.Status.LATE])))
-    }
     report = []
-    for pupil in Pupil.objects.filter(id__in=pupil_ids).order_by("last_name", "first_name"):
-        c = counts.get(pupil.id, {"total": 0, "present": 0})
+    for pupil in pupils:
+        records = PupilAttendance.objects.filter(pupil=pupil, date__gte=start_date, date__lte=end_date)
+        total = records.count()
+        present = records.filter(status__in=[PupilAttendance.Status.PRESENT, PupilAttendance.Status.LATE]).count()
         report.append(
             {
                 "pupil": pupil.full_name,
                 "pupil_id": str(pupil.id),
-                "days_recorded": c["total"],
-                "days_present": c["present"],
-                "attendance_percent": round((c["present"] / c["total"]) * 100, 1) if c["total"] else None,
+                "days_recorded": total,
+                "days_present": present,
+                "attendance_percent": round((present / total) * 100, 1) if total else None,
             }
         )
     return report
@@ -166,31 +163,19 @@ def fee_collection_report(*, term) -> dict:
 
 
 def outstanding_fees_report(*, term=None) -> list[dict]:
-    """Every pupil with a balance still owed — Part 13's 'outstanding fees' / 'fee balances' report.
-
-    Two aggregate queries however many pupils there are (it used to ask the database twice per pupil). With a term,
-    the balance is that term's: what was invoiced for it minus what confirmed payments settled against it.
-    """
-    from django.db.models import Sum
-
-    from apps.payments.models import PaymentAllocation
+    """Every pupil with a balance still owed — Part 13's 'outstanding fees' / 'fee balances' report."""
+    from apps.fees.services import get_outstanding_balance
 
     invoices = Invoice.objects.exclude(status=Invoice.Status.VOID)
     if term:
         invoices = invoices.filter(term=term)
-    invoiced = dict(invoices.values_list("pupil_id").annotate(t=Sum("total_amount_minor_units")))
-    paid = dict(
-        PaymentAllocation.objects.filter(invoice_line__invoice__in=invoices, payment__status=Payment.Status.CONFIRMED)
-        .values_list("invoice_line__invoice__pupil_id").annotate(t=Sum("amount_minor_units"))
-    )
-    owing = {pid: total - (paid.get(pid) or 0) for pid, total in invoiced.items()}
-    owing = {pid: bal for pid, bal in owing.items() if bal > 0}
-    names = {p["id"]: p for p in Pupil.objects.filter(id__in=owing).values("id", "first_name", "last_name", "other_names")}
+
     report = []
-    for pid, bal in owing.items():
-        n = names.get(pid)
-        full = f'{n["first_name"]} {n["last_name"]}' if n else ""
-        report.append({"pupil": full, "pupil_id": str(pid), "outstanding_minor_units": bal})
+    for pupil_id in invoices.values_list("pupil_id", flat=True).distinct():
+        pupil = Pupil.objects.get(id=pupil_id)
+        balance = get_outstanding_balance(pupil)
+        if balance > 0:
+            report.append({"pupil": pupil.full_name, "pupil_id": str(pupil.id), "outstanding_minor_units": balance})
     return sorted(report, key=lambda r: r["outstanding_minor_units"], reverse=True)
 
 
@@ -236,13 +221,12 @@ def pupil_register_report(*, class_level=None, stream=None) -> list[dict]:
     elif class_level:
         enrollment_filter["class_level"] = class_level
 
-    enrollments = Enrollment.objects.filter(**enrollment_filter).select_related("pupil", "class_level", "stream__class_level")
+    enrollments = Enrollment.objects.filter(**enrollment_filter).select_related("pupil", "class_level", "stream")
     return [
         {
             "pupil": e.pupil.full_name, "pupil_id": str(e.pupil_id), "admission_number": e.pupil.admission_number,
-            "class_level": (e.stream.class_level.name if e.stream else (e.class_level.name if e.class_level else None)),
+            "class_level": e.class_level.name if e.class_level else None,
             "stream": e.stream.name if e.stream else None,
-            "label": e.stream.label if e.stream else (e.class_level.name if e.class_level else ""),
         }
         for e in enrollments
     ]

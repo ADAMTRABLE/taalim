@@ -33,7 +33,7 @@ class Phase6APITests(APITestCase):
             start_date="2026-02-01", end_date="2026-05-01",
         )
         cls.p5 = ClassLevel.objects.create(school=cls.school, name="P5", sequence=5)
-        cls.pupil = admit_pupil(admission_date=__import__('datetime').date(2026, 2, 1), 
+        cls.pupil = admit_pupil(
             school_id=str(cls.school.id), actor=cls.admin, admission_number="A-001",
             first_name="Grace", last_name="Auma", academic_year=cls.year, class_level=cls.p5,
         )

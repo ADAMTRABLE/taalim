@@ -108,8 +108,7 @@ class ExamEngineTests(AssessmentAndResultsTestCase):
         ws = load_workbook(io.BytesIO(marks_import.build_template(self.test))).worksheets[0]
         rows = [list(r) for r in ws.iter_rows(values_only=True)]
         self.assertEqual(rows[0][0], "Admission number")
-        self.assertEqual({r[0]: r[4] for r in rows[1:]}, {"A-001": 55, "A-002": None})
-        self.assertEqual(rows[0][2:4], ["Class", "Stream"])
+        self.assertEqual({r[0]: r[2] for r in rows[1:]}, {"A-001": 55, "A-002": None})
 
     def test_preview_reports_every_row_and_saves_nothing(self):
         self.open()

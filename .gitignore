@@ -1,53 +1,6 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Django migration files (optional — include them only after initial commit)
-**/migrations/
-!*/migrations/__init__.py
-
-# SQLite database
-*.sqlite3
-db.sqlite3
-
-# PostgreSQL/MySQL dump files
-*.sql
-
-# Media and static files (optional)
-media/
-staticfiles/
-
-# Secret environment files
 .env
-.env.*
-
-# VS Code / PyCharm settings
-.vscode/
-.idea/
-
-
-# Virtual environment folders
 venv/
-env/
-.myenv/
-
-# Logs
-*.log
-
-# Coverage reports
-htmlcov/
-.coverage
-.tox/
-
-
-# Node stuff if you use npm/yarn
+__pycache__/
+*.pyc
+staticfiles/
 node_modules/
-npm-debug.log
-yarn-error.log
-
-# Docker
-*.pid
-
-# Local settings override
-settings_local.py

@@ -16,7 +16,6 @@ from django.utils import timezone
 
 from apps.academics_structure.models import Term
 from apps.accounts.models import UserAccount
-from apps.academics_structure.services import assert_term_open_for_marks
 from apps.assessments.models import Assessment, AssessmentScore, ExamSession, ReportCard, ScoreHistory, TermResult
 from apps.core.audit import log_change
 from apps.fees.services import get_outstanding_balance
@@ -25,52 +24,38 @@ from apps.staff.services import is_teacher_assigned
 from apps.tenancy.models import GradingBand, GradingScale
 
 
-ADMIN_ROLES = (UserAccount.Role.SCHOOL_ADMIN, UserAccount.Role.HEAD_TEACHER)  # kept for old imports; use is_academic_admin()
+ADMIN_ROLES = (UserAccount.Role.SCHOOL_ADMIN, UserAccount.Role.HEAD_TEACHER)
 
 
-def is_academic_admin(actor: UserAccount) -> bool:
-    """Runs academic work for the whole school (Director of Studies, head teacher, administrator).
-
-    Decided by the assessments.approve permission rather than a fixed list of roles, so the platform
-    administrator can widen or narrow it, and a Director of Studies qualifies without special-casing."""
-    from apps.core.permissions import role_has_permission
-
-    return role_has_permission(actor, "assessments", "approve")
-
-
-def assert_can_enter(*, actor: UserAccount, assessment: Assessment, pupil=None, reason: str = "", scope=None) -> str:
-    """
-    Who may enter marks: the subject teacher; a class teacher or the Director of Studies for any subject of their
-    class / school, with a reason (unless it is a subject they teach themselves); the head teacher / administrator.
-    Returns "own", "on_behalf" or "admin". The rules, and why, are in apps/assessments/entry_rules.py.
-    """
-    from apps.assessments import entry_rules
-
-    return entry_rules.assert_can_enter(actor=actor, assessment=assessment, pupil=pupil, reason=reason, scope=scope)
-
-
-def assert_session_allows(*, actor: UserAccount, assessment: Assessment, reason: str = "", via_remark: bool = False) -> None:
-    """Marks can only be entered while the exam session is open; after that only the head teacher/admin, with a reason.
-
-    A closed term is frozen for everyone; its marks change only through an approved re-mark request (via_remark)."""
-    if not via_remark:
-        assert_term_open_for_marks(assessment.term)
-    if via_remark:
+def assert_can_enter(*, actor: UserAccount, assessment: Assessment) -> None:
+    """Subject-teacher scoping (Stage 2 4.6): only assigned teachers, or the head teacher/admin (override)."""
+    if actor.role in ADMIN_ROLES:
         return
+    staff_profile = getattr(actor, "staff_profile", None)
+    assigned = staff_profile and is_teacher_assigned(
+        staff=staff_profile, subject_id=assessment.subject_id, term_id=assessment.term_id,
+        stream_id=assessment.stream_id, class_level_id=assessment.class_level_id,
+    )
+    if not assigned:
+        raise PermissionDenied("You are not assigned to teach this subject/class for this term.")
+
+
+def assert_session_allows(*, actor: UserAccount, assessment: Assessment, reason: str = "") -> None:
+    """Marks can only be entered while the exam session is open; after that only the head teacher/admin, with a reason."""
     session = assessment.session
     if not session:
         return
     if session.status == ExamSession.Status.DRAFT:
         raise ValidationError(f"Marks for “{session.name}” are not open yet. The head teacher opens them when it is time.")
     if session.status in (ExamSession.Status.CLOSED, ExamSession.Status.MODERATED):
-        if not is_academic_admin(actor):
+        if actor.role not in ADMIN_ROLES:
             raise PermissionDenied(f"Marking for “{session.name}” is closed. Ask the head teacher to reopen it or to correct a mark.")
         if not (reason or "").strip():
             raise ValidationError("Give a reason for changing a mark after marking has closed.")
 
 
 @transaction.atomic
-def enter_scores(*, assessment: Assessment, pupil: Pupil, score=None, actor: UserAccount, status: str = "present", reason: str = "", via_remark: bool = False) -> AssessmentScore:
+def enter_scores(*, assessment: Assessment, pupil: Pupil, score=None, actor: UserAccount, status: str = "present", reason: str = "") -> AssessmentScore:
     """
     Enter (or change) one pupil's mark, absence or excusal. Subject-teacher
     scoped, gated by the exam session, refused once results are published,
@@ -89,10 +74,8 @@ def enter_scores(*, assessment: Assessment, pupil: Pupil, score=None, actor: Use
     else:
         score = None
 
-    basis = None
-    if not via_remark:
-        basis = assert_can_enter(actor=actor, assessment=assessment, pupil=pupil, reason=reason)
-    assert_session_allows(actor=actor, assessment=assessment, reason=reason, via_remark=via_remark)
+    assert_can_enter(actor=actor, assessment=assessment)
+    assert_session_allows(actor=actor, assessment=assessment, reason=reason)
 
     existing = TermResult.objects.filter(pupil=pupil, subject=assessment.subject, term=assessment.term).first()
     if existing and existing.is_locked:
@@ -113,21 +96,14 @@ def enter_scores(*, assessment: Assessment, pupil: Pupil, score=None, actor: Use
     ScoreHistory.objects.create(
         school_id=assessment.school_id, assessment=assessment, pupil=pupil,
         old_score=previous.score if previous else None, old_status=previous.status if previous else "",
-        new_score=score, new_status=status, changed_by=actor,
-        reason=(f"On behalf of the subject teacher: {(reason or '').strip()}" if basis == "on_behalf" else (reason or "").strip())[:300],
+        new_score=score, new_status=status, reason=(reason or "").strip()[:300], changed_by=actor,
     )
     log_change(
         actor=actor, action="update" if previous else "create", table_name="assessment_score", record_id=str(assessment_score.id),
         previous_value={"score": str(previous.score), "status": previous.status} if previous else None,
-        new_value={"score": str(score) if score is not None else None, "status": status, "reason": (reason or "")[:300], "on_behalf": basis == "on_behalf"},
+        new_value={"score": str(score) if score is not None else None, "status": status, "reason": (reason or "")[:300]},
         school_id=assessment.school_id,
     )
-    if assessment.submitted_at and (assessment.session is None or assessment.session.status == ExamSession.Status.MARKS_OPEN):
-        # A changed mark takes the sheet back: "submitted" must always mean "complete as of now".
-        Assessment.objects.filter(pk=assessment.pk).update(submitted_at=None, submitted_by=None)
-        assessment.submitted_at = None
-        assessment.submitted_by = None
-    refresh_pupil_result(pupil=pupil, subject_id=assessment.subject_id, term=assessment.term)
     return assessment_score
 
 
@@ -141,7 +117,7 @@ _REOPENS = {(ExamSession.Status.CLOSED, ExamSession.Status.MARKS_OPEN), (ExamSes
 
 
 @transaction.atomic
-def advance_session(*, session: ExamSession, to: str, actor: UserAccount, reason: str = "", allow_incomplete: bool = False) -> ExamSession:
+def advance_session(*, session: ExamSession, to: str, actor: UserAccount, reason: str = "") -> ExamSession:
     """Move an exam session along draft > marks open > closed > moderated. Going back needs a reason and is audited."""
     current = session.status
     if to not in _TRANSITIONS.get(current, set()):
@@ -150,14 +126,6 @@ def advance_session(*, session: ExamSession, to: str, actor: UserAccount, reason
         raise ValidationError("Give a reason for reopening.")
     if to == ExamSession.Status.MARKS_OPEN and not session.assessments.exists():
         raise ValidationError("Add at least one assessment to this session before opening marks.")
-    if to == ExamSession.Status.CLOSED and current == ExamSession.Status.MARKS_OPEN:
-        from apps.assessments import flow
-
-        if allow_incomplete:
-            if not (reason or "").strip():
-                raise ValidationError("Give a reason for closing while mark sheets are still missing.")
-        else:
-            flow.assert_ready_to_close(session=session)
     session.status = to
     session.status_changed_at = timezone.now()
     session.status_changed_by = actor
@@ -215,11 +183,6 @@ def _compute_single_term_result(*, pupil: Pupil, subject_id: str, term: Term, ex
     existing = TermResult.objects.filter(pupil=pupil, subject_id=subject_id, term=term).first()
     if existing and existing.is_locked:
         return existing
-    from apps.assessments import schemes
-
-    scheme = schemes.resolve_scheme(school_id=pupil.school_id, class_level_id=class_level_id, on_date=term.start_date)
-    if scheme is not None:
-        return _compute_with_scheme(scheme=scheme, pupil=pupil, subject_id=subject_id, term=term, expected=expected, class_level_id=class_level_id)
     scores = AssessmentScore.objects.filter(pupil=pupil, assessment__subject_id=subject_id, assessment__term=term)
     expected_ids = set(a.id for a in expected) if expected is not None else set()
     scored_ids = set(scores.values_list("assessment_id", flat=True))
@@ -274,48 +237,6 @@ def _compute_single_term_result(*, pupil: Pupil, subject_id: str, term: Term, ex
     return term_result
 
 
-def _compute_with_scheme(*, scheme, pupil, subject_id, term, expected, class_level_id) -> TermResult:
-    from apps.assessments import schemes
-
-    if expected is None:
-        expected = list(Assessment.objects.filter(class_level_id=class_level_id, subject_id=subject_id, term=term)) if class_level_id else []
-    built = schemes.compute_for_pupil(scheme=scheme, pupil=pupil, subject_id=subject_id, term=term, expected=expected)
-    final = built["final"]
-    if final is None:
-        grade_scale, grade_label, points = None, "", None
-    else:
-        grade_scale, grade_label, points = _resolve_grade(school_id=pupil.school_id, final_score=final, subject_id=subject_id,
-                                                          class_level_id=class_level_id, on_date=term.start_date)
-    result, _ = TermResult.objects.update_or_create(
-        pupil=pupil, subject_id=subject_id, term=term,
-        defaults={"continuous_score": None, "exam_score": None, "final_score": final, "grade_label": grade_label, "grading_scale": grade_scale,
-                  "points": points, "missing_marks": built["missing"], "scheme": scheme, "set_scores": built["set_scores"], "school_id": pupil.school_id},
-    )
-    return result
-
-
-def _pupil_scope(pupil: Pupil, term: Term):
-    """The (stream, class level) the pupil is actively enrolled in for the term's academic year, or (None, None)."""
-    enrollment = Enrollment.objects.filter(pupil=pupil, academic_year=term.academic_year, status=Enrollment.Status.ACTIVE).select_related("stream").first()
-    if enrollment is None:
-        return None, None
-    return enrollment.stream, (enrollment.class_level or (enrollment.stream.class_level if enrollment.stream else None))
-
-
-def refresh_pupil_result(*, pupil: Pupil, subject_id, term: Term) -> None:
-    """
-    Keeps one pupil's term result in step with their marks the moment a mark changes, so results are never
-    left stale. Class positions are not touched here (they need the whole class): they are recalculated when
-    results are calculated for the class and again at publishing.
-    """
-    stream, level = _pupil_scope(pupil, term)
-    if stream is None and level is None:
-        return
-    expected = list(_expected_assessments(subject_id=subject_id, term=term, stream=stream, class_level=level))
-    level_id = level.id if level else stream.class_level_id
-    _compute_single_term_result(pupil=pupil, subject_id=subject_id, term=term, expected=expected, class_level_id=level_id)
-
-
 @transaction.atomic
 def compute_term_results_for_group(*, term: Term, subject_id: str, stream=None, class_level=None) -> list[TermResult]:
     """
@@ -336,34 +257,24 @@ def compute_term_results_for_group(*, term: Term, subject_id: str, stream=None, 
 
     pupils = Pupil.objects.filter(enrollments__in=Enrollment.objects.filter(**enrollment_filter)).distinct()
 
-    from apps.assessments import schemes
-
     expected = list(_expected_assessments(subject_id=subject_id, term=term, stream=stream, class_level=class_level))
     total_weight = sum(a.weight_percent for a in expected)
-    group_level_id = class_level.id if class_level else stream.class_level_id
-    uses_scheme = schemes.resolve_scheme(school_id=term.school_id, class_level_id=group_level_id, on_date=term.start_date) is not None
-    if expected and total_weight != 100 and not uses_scheme:  # with a scheme, paper weights inside a set are relative
+    if expected and total_weight != 100:
         raise ValidationError(
             f"The assessment weights for this subject add up to {total_weight}%, not 100%. "
             "Adjust the weights before calculating results."
         )
 
     level_id = class_level.id if class_level else stream.class_level_id
-    if uses_scheme:
-        # A result scheme builds each pupil's mark from the exam sets, so it keeps the per-pupil path.
-        results = [
-            _compute_single_term_result(pupil=pupil, subject_id=subject_id, term=term, expected=expected, class_level_id=level_id)
-            for pupil in pupils
-        ]
-    else:
-        # The ordinary continuous + exam arithmetic, for the whole class at once (a handful of queries in total).
-        results = _compute_group_in_bulk(pupils=list(pupils), subject_id=subject_id, term=term, expected=expected, class_level_id=level_id)
+    results = [
+        _compute_single_term_result(pupil=pupil, subject_id=subject_id, term=term, expected=expected, class_level_id=level_id)
+        for pupil in pupils
+    ]
 
     # Dense-rank by final_score, descending.
     ranked = sorted((r for r in results if r.final_score is not None), key=lambda r: r.final_score, reverse=True)
     position = 0
     last_score = None
-    to_rank = []
     for term_result in ranked:
         if term_result.is_locked:
             continue  # published positions are history too
@@ -371,81 +282,9 @@ def compute_term_results_for_group(*, term: Term, subject_id: str, stream=None, 
             position += 1
             last_score = term_result.final_score
         term_result.class_position = position
-        term_result.updated_at = timezone.now()
-        to_rank.append(term_result)
-    TermResult.objects.bulk_update(to_rank, ["class_position", "updated_at"], batch_size=1000)
+        term_result.save(update_fields=["class_position", "updated_at"])
 
     return results
-
-
-def _compute_group_in_bulk(*, pupils, subject_id, term, expected, class_level_id) -> list[TermResult]:
-    """
-    The same arithmetic as _compute_single_term_result, for a whole class at once: a handful of queries in total
-    instead of about ten per pupil (a 715-pupil stream x 6 subjects took 42 s one pupil at a time).
-    """
-    pupil_ids = [p.id for p in pupils]
-    existing = {r.pupil_id: r for r in TermResult.objects.filter(pupil_id__in=pupil_ids, subject_id=subject_id, term=term)}
-    by_pupil: dict = {}
-    for sc in AssessmentScore.objects.filter(pupil_id__in=pupil_ids, assessment__subject_id=subject_id, assessment__term=term).select_related("assessment"):
-        by_pupil.setdefault(sc.pupil_id, []).append(sc)
-    expected_ids = {a.id for a in expected}
-    school_id = pupils[0].school_id if pupils else None
-    scale = resolve_scale(school_id=school_id, subject_id=subject_id, class_level_id=class_level_id, on_date=term.start_date) if pupils else None
-    bands = list(GradingBand.objects.filter(grading_scale=scale).order_by("pk")) if scale else []
-
-    out, create, update = [], [], []
-    now = timezone.now()
-    for pupil in pupils:
-        prior = existing.get(pupil.id)
-        if prior and prior.is_locked:
-            out.append(prior)  # a published result is history
-            continue
-        rows = by_pupil.get(pupil.id, [])
-        missing = len(expected_ids - {r.assessment_id for r in rows})
-        continuous_total = Decimal("0")
-        exam_total = Decimal("0")
-        excused_weight = 0
-        for sc in rows:
-            assessment = sc.assessment
-            if sc.status == AssessmentScore.Status.EXCUSED:
-                excused_weight += assessment.weight_percent
-                continue
-            mark = sc.score if sc.status == AssessmentScore.Status.PRESENT else Decimal("0")
-            weighted = (mark / assessment.max_score) * assessment.weight_percent
-            if assessment.assessment_type == Assessment.AssessmentType.CONTINUOUS:
-                continuous_total += weighted
-            else:
-                exam_total += weighted
-        if excused_weight:
-            full = Decimal(sum(a.weight_percent for a in expected)) if expected else Decimal(100)
-            denominator = full - excused_weight
-            if denominator <= 0:
-                continuous_total = exam_total = None
-            else:
-                factor = full / denominator
-                continuous_total *= factor
-                exam_total *= factor
-        final_score = None if continuous_total is None else continuous_total + exam_total
-        grade_label, points, row_scale = "", None, None
-        if final_score is not None and scale:
-            row_scale = scale
-            band = next((b for b in bands if b.min_score <= final_score <= b.max_score), None)
-            if band:
-                grade_label, points = band.grade_label, band.points
-        fields = {"continuous_score": continuous_total, "exam_score": exam_total, "final_score": final_score, "grade_label": grade_label,
-                  "grading_scale": row_scale, "points": points, "missing_marks": missing,
-                  "scheme": None, "set_scores": {}}  # not built by a result scheme: clear anything left from one
-        if prior:
-            for k, v in fields.items():
-                setattr(prior, k, v)
-            prior.updated_at = now
-            update.append(prior); out.append(prior)
-        else:
-            tr = TermResult(pupil=pupil, subject_id=subject_id, term=term, school_id=pupil.school_id, **fields)
-            create.append(tr); out.append(tr)
-    TermResult.objects.bulk_create(create, batch_size=1000)
-    TermResult.objects.bulk_update(update, ["continuous_score", "exam_score", "final_score", "grade_label", "grading_scale", "points", "missing_marks", "scheme", "set_scores", "updated_at"], batch_size=1000)
-    return out
 
 
 def _term_attendance_percent(pupil: Pupil, term: Term):
@@ -504,11 +343,6 @@ def publish_report_cards(*, term: Term, actor: UserAccount, stream=None, class_l
             f"These exam sessions are not moderated yet: {', '.join(pending)}. "
             "Close marking and moderate them before publishing report cards."
         )
-
-    # Results are recalculated for every subject first, so what gets locked is never stale.
-    subject_ids = list(Assessment.objects.filter(Q(class_level_id=level_id) | (Q(stream=stream) if stream else Q()), term=term).values_list("subject_id", flat=True).distinct())
-    for sid in subject_ids:
-        compute_term_results_for_group(term=term, subject_id=str(sid), stream=stream, class_level=class_level)
 
     if not allow_incomplete:
         gaps = list(TermResult.objects.filter(pupil__in=pupils, term=term, missing_marks__gt=0, is_locked=False).select_related("pupil", "subject").order_by("pupil__last_name")[:3])

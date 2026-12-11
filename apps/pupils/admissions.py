@@ -114,7 +114,7 @@ def seats_left(*, year: AcademicYear, class_level: ClassLevel | None, stream: St
 
 
 def _label(class_level, stream):
-    return stream.label if stream else class_level.name
+    return stream.name if stream else class_level.name
 
 
 def _require_seat(year, class_level, stream, ignore=None):
@@ -216,7 +216,7 @@ def admit_from_application(*, actor, application: App, admission_number: str, ac
         raise e
     pupil = admit_pupil(school_id=application.school_id, actor=actor, admission_number=admission_number, first_name=first, last_name=last,
                         other_names=application.other_names, date_of_birth=application.date_of_birth, sex=application.sex,
-                        academic_year=academic_year, class_level=level, stream=stream,
+                        academic_year=academic_year, class_level=None if stream else level, stream=stream,
                         admission_date=admission_date, application=application)
     if application.guardian_name.strip() or application.guardian_contact.strip():
         _link_guardian(actor, pupil, application)

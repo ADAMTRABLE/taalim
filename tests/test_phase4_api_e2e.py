@@ -198,6 +198,6 @@ class Phase4APITests(APITestCase):
         self.assertEqual(client.post("/api/v1/timetable/", {**body, "stream": str(blue.id)}, format="json").status_code, 201)
         clash = client.post("/api/v1/timetable/", {**body, "stream": str(red.id)}, format="json")
         self.assertEqual(clash.status_code, 400)
-        self.assertIn("already teaching", str(clash.data))
+        self.assertIn("already scheduled", str(clash.data))
         stream_clash = client.post("/api/v1/timetable/", {**body, "stream": str(blue.id)}, format="json")
-        self.assertIn("already has a lesson", str(stream_clash.data))
+        self.assertIn("already has a class", str(stream_clash.data))

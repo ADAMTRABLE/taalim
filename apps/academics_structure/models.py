@@ -46,16 +46,6 @@ class Term(TenantScopedModel):
     is_current = models.BooleanField(default=False)
     next_term_begins = models.DateField(null=True, blank=True, help_text="Printed on report cards")
 
-    class Status(models.TextChoices):
-        OPEN = "open", "Open"
-        CLOSED = "closed", "Closed"
-
-    # A closed term is frozen: no marks, attendance or timetable edits (marks only change through an approved
-    # re-mark request). Money for the term stays open to the bursar.
-    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
-    closed_at = models.DateTimeField(null=True, blank=True)
-    closed_by = models.ForeignKey("accounts.UserAccount", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["academic_year", "sequence"], name="uniq_term_sequence_per_year")
@@ -64,11 +54,6 @@ class Term(TenantScopedModel):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.academic_year.name})"
-
-
-def stream_label(class_name: str, stream_name: str | None = None) -> str:
-    """"P7 - Blue" for a streamed placement, "P7" for a class with no stream."""
-    return f"{class_name} - {stream_name}" if stream_name else class_name
 
 
 class ClassLevel(TenantScopedModel):
@@ -86,8 +71,7 @@ class ClassLevel(TenantScopedModel):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["school", "name"], name="uniq_class_level_name_per_school"),
-            models.UniqueConstraint(fields=["school", "sequence"], name="uniq_class_level_sequence_per_school"),
+            models.UniqueConstraint(fields=["school", "name"], name="uniq_class_level_name_per_school")
         ]
         ordering = ["sequence"]
 
@@ -119,27 +103,14 @@ class Stream(TenantScopedModel):
         ]
         ordering = ["class_level__sequence", "name"]
 
-    @staticmethod
-    def clean_name(class_name: str, raw: str) -> str:
-        """A stream stores only its own part ("Blue"). "P7 Blue" / "P7 - Blue" typed by a user becomes "Blue"."""
-        import re
-        name = " ".join((raw or "").split())
-        m = re.match(rf"^{re.escape(class_name)}\s*[-\u2013:]?\s*(.+)$", name, flags=re.IGNORECASE)
-        return (m.group(1).strip() if m else name)
-
-    def save(self, *args, **kwargs):
-        self.name = self.clean_name(self.class_level.name, self.name)
-        super().save(*args, **kwargs)
-
     @property
-    def label(self) -> str:
-        """The one way a stream is ever shown: "P7 - Blue". A stream does not exist without its class."""
-        return stream_label(self.class_level.name, self.clean_name(self.class_level.name, self.name))
-
-    display_name = label  # older call sites
+    def display_name(self) -> str:
+        """"P5 Blue" — schools name streams both ways ("Blue" and "P5 Blue"); never print the class twice."""
+        cls = self.class_level.name
+        return self.name if self.name.lower().startswith(cls.lower()) else f"{cls} {self.name}"
 
     def __str__(self) -> str:
-        return f"{self.label} ({self.academic_year.name})"
+        return f"{self.class_level.name} {self.name} ({self.academic_year.name})"
 
 
 class Subject(TenantScopedModel):

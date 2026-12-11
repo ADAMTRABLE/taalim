@@ -45,36 +45,3 @@ class AuditLogAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
-
-
-# Platform roles and overrides are changed through the platform API, which records who changed what and why.
-# Django admin shows them read-only so a quick edit here cannot skip that trail.
-from apps.core.models import PlatformAuditLog, PlatformRole, RolePermissionOverride  # noqa: E402
-
-
-class _ReadOnly(admin.ModelAdmin):
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-
-@admin.register(PlatformRole)
-class PlatformRoleAdmin(_ReadOnly):
-    list_display = ("name", "is_active", "description")
-
-
-@admin.register(RolePermissionOverride)
-class RolePermissionOverrideAdmin(_ReadOnly):
-    list_display = ("role", "school", "effect", "module", "action", "note")
-    list_filter = ("role", "effect")
-
-
-@admin.register(PlatformAuditLog)
-class PlatformAuditLogAdmin(_ReadOnly):
-    list_display = ("occurred_at", "actor", "subject", "action", "school", "note")
-    list_filter = ("subject",)
