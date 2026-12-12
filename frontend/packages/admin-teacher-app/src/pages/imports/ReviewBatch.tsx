@@ -12,7 +12,7 @@ import { errorMessage } from "../../lib/queries/util";
 const SHOW_STEP = 100;
 
 function cells(entity: string, raw: Record<string, string>): string[] {
-  if (entity === "pupils") return [raw.admission_number, `${raw.first_name ?? ""} ${raw.last_name ?? ""}`.trim(), raw.class_level];
+  if (entity === "pupils") return [raw.admission_number, `${raw.first_name ?? ""} ${raw.last_name ?? ""}`.trim(), raw.class_level, raw.stream];
   if (entity === "guardians") return [`${raw.first_name ?? ""} ${raw.last_name ?? ""}`.trim(), raw.phone, raw.linked_pupil_admission_number];
   return [raw.pupil_admission_number, formatNumber(raw.opening_balance_minor_units), ""];
 }
@@ -21,7 +21,7 @@ const formatNumber = (v?: string) => {
   return Number.isFinite(n) && v ? formatUGX(n) : v ?? "";
 };
 const HEADS: Record<string, string[]> = {
-  pupils: ["Admission no.", "Name", "Class"],
+  pupils: ["Admission no.", "Name", "Class", "Stream"],
   guardians: ["Name", "Phone", "Pupil admission no."],
   opening_balances: ["Pupil admission no.", "Amount", ""],
 };
@@ -50,7 +50,9 @@ export function ReviewBatch({ batchId, canCommit, onClose }: { batchId: string; 
   if (q.isError || !batch || !info) return <p role="alert" className="text-sm text-stamp">{errorMessage(q.error)} <button className="underline" onClick={onClose}>Back</button></p>;
 
   const done = batch.status === "committed";
-  const needsChoice = info.needs === "academic_year" ? !yearId : info.needs === "term" ? !termId : false;
+  const checkedYear = s.academic_year ?? "";            // the year the streams were validated against at upload
+  const enrolYear = yearId || checkedYear;
+  const needsChoice = info.needs === "academic_year" ? !enrolYear : info.needs === "term" ? !termId : false;
 
   function downloadProblems() {
     const header = ["row", ...Object.keys(rawOf(flagged[0] ?? rows[0])), "what_to_fix"];
@@ -71,7 +73,7 @@ export function ReviewBatch({ batchId, canCommit, onClose }: { batchId: string; 
 
       {done && (
         <p role="status" className="rounded-sm border border-chalkboard/30 bg-chalkboard/10 px-4 py-3 text-sm mb-5 max-w-xl">
-          <b>Done.</b> {s.committed_count ?? 0} row{s.committed_count === 1 ? " was" : "s were"} imported.
+          <b>Done.</b> {s.committed_count ?? 0} row{s.committed_count === 1 ? " was" : "s were"} imported.{s.skipped_at_commit ? ` ${s.skipped_at_commit} row${s.skipped_at_commit === 1 ? " was" : "s were"} left out because the stream does not fit the year you chose; see the problems below.` : ""}
           {flagged.length > 0 && <> {flagged.length} row{flagged.length === 1 ? " had" : "s had"} problems and {flagged.length === 1 ? "was" : "were"} <b>not</b> imported — fix them in the file and upload just those rows.</>}
         </p>
       )}
@@ -118,8 +120,13 @@ export function ReviewBatch({ batchId, canCommit, onClose }: { batchId: string; 
           ) : (
             <div className="space-y-4">
               {info.needs === "academic_year" && (
-                <SelectField label="Enrol these pupils in academic year" id="imp-year" value={yearId} onChange={setYearId} required placeholder="Choose…"
-                  options={(years.data ?? []).map((y) => ({ value: y.id, label: y.name + (y.is_current ? " (current)" : "") }))} />
+                <div>
+                  <SelectField label="Enrol these pupils in academic year" id="imp-year" value={enrolYear} onChange={setYearId} required placeholder="Choose…"
+                    options={(years.data ?? []).map((y) => ({ value: y.id, label: y.name + (y.is_current ? " (current)" : "") }))} />
+                  {checkedYear && enrolYear !== checkedYear && (
+                    <p className="text-xs text-ink/60 mt-1">The streams in this file were checked against {s.academic_year_name}. Streams are checked again for the year you choose, and a row that does not fit is left out, not placed by guesswork.</p>
+                  )}
+                </div>
               )}
               {info.needs === "term" && (
                 <SelectField label="Add the opening balance to term" id="imp-term" value={termId} onChange={setTermId} required placeholder="Choose…"
@@ -132,7 +139,7 @@ export function ReviewBatch({ batchId, canCommit, onClose }: { batchId: string; 
                 <div className="rounded-sm border border-marigold/50 bg-marigold/10 p-3 text-sm">
                   <p className="mb-3">This will save <b>{ready}</b> {info.title.toLowerCase()} record{ready === 1 ? "" : "s"}{flagged.length ? ` and skip ${flagged.length} problem row${flagged.length === 1 ? "" : "s"}` : ""}. It cannot be undone from this screen.</p>
                   <div className="flex gap-3">
-                    <Button disabled={commit.isPending} onClick={() => commit.mutate({ id: batch.id, academic_year: yearId || undefined, term: termId || undefined }, { onSettled: () => setConfirming(false) })}>
+                    <Button disabled={commit.isPending} onClick={() => commit.mutate({ id: batch.id, academic_year: enrolYear || undefined, term: termId || undefined }, { onSettled: () => setConfirming(false) })}>
                       {commit.isPending ? "Importing…" : "Yes, import now"}
                     </Button>
                     <Button variant="secondary" onClick={() => setConfirming(false)}>Cancel</Button>

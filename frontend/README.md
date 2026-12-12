@@ -628,5 +628,99 @@ A new **Finance** menu (bursar, head teacher, school admin) with five tabs.
 
 **Not done:** formal numbered credit notes (waivers and bursaries cover reductions today), cheque handling, bank-statement import and matching, mobile-money statement reconciliation, per-fee-item collection report, and a general ledger. The arrears and collections reports have not been load-tested at 10,000 pupils (they use a fixed number of queries per report, not one per pupil).
 
+## Phase 26 - Administration
+
+A new **Administration** menu (School Administrator; the head teacher sees the audit log only), under `/api/v1/admin/`.
+
+**People & access.** Every staff sign-in with name, role, extra custom role, last sign-in and status. The administrator can change a role, attach a custom role, switch an account off or on (a switched-off person cannot sign in; history is kept) and issue a temporary password (shown once, never written to the audit log). Safeguards: you cannot change your own role or switch yourself off, and the school must always keep one active School Administrator. "Other staff" must have a custom role, since it has no permissions of its own. Every change is audited with before and after.
+
+**Roles.** Custom roles are built by ticking exactly which actions (view, create, edit, approve, delete, export) apply to which area; they cannot be deleted while anyone uses them, and names are unique per school. A read-only matrix shows what each standard role can do, taken from the same table the server enforces. Any signed-in user can change their own password (`/admin/me/change-password/`, strength-checked).
+
+**Audit log.** Filter by area, action, person and dates; paginated (50 a row page); expand an entry to see before and after; export to Excel. Strictly the school's own entries.
+
+**School settings.** Name, motto, registration number, address, phone, email, terms per year, default contact channel, and years before records are flagged for review. Saved changes are audited.
+
+**Tests:** `tests/test_phase26_admin.py` (11); live check `frontend/e2e/e2e_phase26.py`.
+
+**Not done:** a temporary staff password is not yet *forced* to be changed at next sign-in (the flag is set and the change-password endpoint exists, but only the parent portal enforces it; no staff screen for it yet). No two-factor sign-in screens (the account field exists). The audit log records the actions the services log; it does not record every read. Staff login history and lockout viewing are not surfaced. Platform-level (multi-school) administration is not built.
+
+## Phase 27/28 - fixes from the first user test report
+
+**Portal lockout.** Parent and pupil tokens are refused by every staff endpoint (`IsStaffUser` is the project default; `IsAuthenticatedWithSchool` also refuses portal roles). The staff sign-in needs a school code (only the platform administrator ticks the exception) and refuses a parent account with a clear message. Tests: `tests/test_phase27_portal_lockout.py`.
+
+**Term lifecycle.** Term dates must sit inside the academic year, not overlap another term, have a unique sequence in the right date order; class-level sequences are unique. A head teacher/administrator can **close** a term (marks, attendance and timetable lock) and **reopen** it with a reason. Marks of a closed term change only through a **re-mark request** (teacher asks on the Marks page, head teacher/administrator approves on *Academics > Re-mark requests*; no self-approval except the school administrator). Only bursar/administrator may invoice a closed term; new admissions are not billed for terms that ended before their admission date.
+
+**Timetable and attendance.** A *periods* table (bell schedule with breaks) is managed under *School > Setup*; slots use it, and a class or teacher cannot be double-booked. Attendance can be taken only in an open current term, on a date inside it (not in the future), by the class teacher or a teacher with a lesson in that class that weekday (admin/head any).
+
+**Teachers.** Teachers see only the pupils of classes assigned to them this term; Setup and other office screens are hidden and guarded. Navigation is grouped into dropdown menus.
+
+**Admissions.** Offering a place prints the offer letter; the Pupils-page admit form has "Different child - admit anyway" for duplicate warnings; transferred/withdrawn pupils cannot be promoted or given year-end decisions.
+
+**Bursar.** The bursar may publish fee structures and generate invoices (fees *edit*). Bursary, refund and reopen approvals deliberately stay with the head teacher/administrator (maker-checker).
+
+Live check: `frontend/e2e/e2e_phase27.py`.
+
+**Also in this batch.** Exam setup shows a 4-step order with progress, and sessions cannot be created before assessment kinds exist; the Marks form explains an empty session list. Dashboard has drill-down links; *My classes* links to Pupils/Attendance/Marks/Timetable. The parent app widens to a multi-column layout on tablets and desktops (no phone frame). Parents can write a comment on a child's fees, attendance or marks; the bursar (fees), the child's teachers (attendance, marks) and head/admin see and reply in *Messages > Parent comments*; the reply shows in the parent app (`apps/guardians/feedback.py`, `tests/test_phase29_parent_feedback.py`, `frontend/e2e/e2e_phase29.py`).
+
+**Still open:** manual text for the new steps, a deeper per-class drill-down on the dashboard, exam timetables/hall tickets.
+
+## Phase 30 - a stream never stands alone
+
+* **One label.** A stream stores only its own name ("Blue"); it is always shown as `"{Class} - {Stream}"` ("P7 - Blue"), a class with no streams as "P7". The rule lives in `Stream.label` / `stream_label()`; APIs return `label`, and the UI uses it everywhere (class pickers, Setup, pupil page, timetable, reports, PDFs, parent app). Typing "P7 Blue" or "P7 - Blue" as a stream name is cleaned to "Blue"; duplicates within a class and year are refused. Existing names were cleaned by migration `academics_structure.0006`.
+* **Enrollments always store the class.** `Enrollment.class_level` is filled from the stream (backfilled by `pupils.0006`), so a pupil's class is never reachable only through a stream.
+* **A streamed class must use its streams.** Admitting, enrolling or promoting a pupil into a class that has streams for that year without choosing one is refused ("P5 is split into streams (P5 - Blue, ...). Choose one."); a stream that does not belong to the chosen class is refused.
+* Teacher assignments, assessments and homework keep "whole class" vs "one stream" as a deliberate scope, not an alternative to the class.
+* Tests: `tests/test_phase30_class_and_stream.py`; live check `frontend/e2e/e2e_phase30.py`.
+
+## Phase 31 - setup checklist and warning
+
+`GET /api/v1/schools/me/setup-status/` (`apps/tenancy/setup_status.py`) computes, live from the data, what the school still has to configure: school profile and logo; current year, terms and current term; classes, streams, subjects (per class) and daily periods; key personnel (head teacher, bursar, registrar, deputy); teacher assignments and a class teacher for every class/stream; a published fee structure for every class and generated invoices; assessment kinds, grading scale, exam session for the term and assessments. Each check is *required* or *recommended*, says who does it and links to the screen that fixes it.
+
+The staff app shows a standing amber **Setup incomplete** banner on every page to the people who can act (administrator, head, deputy, bursar, registrar) until all required steps are done; *School > Setup checklist* shows the full list with progress. Teachers never see it. Tests: `tests/test_phase31_setup_status.py`; live check `frontend/e2e/e2e_phase31.py`.
+
+## Phase 32 - timetable for a stream or a whole class
+
+A timetable slot now stores its class (`class_level`) and an optional `stream`. A streamed class is timetabled per stream ("P7 - Blue"); a class with no streams is timetabled as a whole ("P1"). A streamed class cannot be given a whole-class timetable (the message lists its streams), and a stream must belong to the class given. Clash rules (class, teacher, bell schedule, breaks) work the same for both, backed by two database constraints. Attendance permission and the parent app's timetable read both kinds. Migration `timetable.0005` backfills existing slots. Tests in `tests/test_phase28_terms.py`; live check `frontend/e2e/e2e_phase32.py`.
+
+## Phase 33 - load test, query fixes, security probe
+
+See `docs/LOAD_AND_SECURITY_REPORT.md`. Three per-pupil query loops were replaced by fixed-query versions (fees owing 31 s -> 0.17 s, attendance summary 17 s -> 0.4 s, term-result calculation 42 s -> 1.7 s for a 715-pupil stream, at 10,000 pupils). New scripts: `scripts/loadtest_seed.py` (LT_PUPILS, LT_CODE), `scripts/loadtest_run.py`, `scripts/security_probe.py`. `LOADTEST_NO_THROTTLE=1` lifts the per-hour API limit for load tests only. Rate-limit counters move to Redis when `REDIS_URL` is set.
+
+## Security audit script
+
+`scripts/rbac_audit_sms.py` (adapted from the supplied `rbac_audit.py` to this API: school-code login, tenant taken only from the signed token, pupils, staff accounts) creates two throwaway schools and checks: the platform owner is a different kind of user from a school admin; a school admin cannot read, edit or delete another school's pupils, accounts, custom roles or audit entries; spoofing the school by header, query or body has no effect; roles cannot be escalated to platform owner, parent or pupil; a bursar cannot reach administration, edit pupils or reopen a cash-up; tampered tokens and wrong school codes are refused. Run: `DJANGO_PYTHON=.venv/bin/python python3 scripts/rbac_audit_sms.py --base http://localhost:8000`. Last run: 28 passed, 1 failed (below). It is a functional check, not a penetration test.
+
+**Finding (resolved in Phase 35, below):** the platform owner could not read or change data inside a school (no tenant context, so row-level security hides it), and a school plus its first administrator could only be provisioned from the server shell.
+
+## Phase 35 - merge of the two branches; platform administrator creates and opens schools
+
+This phase joins the branch with parent comments, class/stream clean-up, the setup checklist and the load-test fixes to the branch with roles, approvals and result schemes (see `docs/MERGE_NOTES.md`), and closes the finding above.
+
+- **Create a school:** Platform > Schools > Create. `POST /api/v1/schools/` (platform administrator only) takes an optional `admin` object and creates the school, its settings and its first School Administrator in one transaction. A password left empty is generated and shown once; a weak one rolls the whole thing back.
+- **Open a school:** the Open button calls `POST /api/v1/platform/schools/<id>/open/`, which returns a one-hour access token for that school (claims `school_id`, `support_session`, `school_name`; no refresh token). The server binds the school from that signed token only; the platform administrator's own account is read tenant-less first and must still be a platform administrator. Row-level security then shows that school and no other. "Back to platform" restores the platform sign-in kept in memory.
+- **Recorded twice:** each create and open is written to the platform audit log and to the school's own audit log (`by_platform`).
+- **Guarded:** a `support_session` claim on any other account is refused (401); `UserAccount.save()` refuses to run on an account in a support session, so the borrowed school can never be written to the account row.
+- Tests: `tests/test_phase35_platform_schools.py` (15), `lib/__tests__/supportSession.test.ts`.
+
+## Phase 36 - the exam flow (components, one scheme, generated papers, submitted sheets)
+
+See `docs/EXAM_FLOW.md`. Continuous assessment is a component beside the exam sets; the result scheme is the only place weights are set; an exam event generates its papers; teachers submit their mark sheets; closing waits for them; each class level can have its own grading scale. Tests: `tests/test_phase36_exam_flow.py` (18).
+
+## Phase 37 - who may see and enter marks
+
+A subject teacher sees and enters only their own subjects. A class teacher also sees every subject of their class, and the Director of Studies every subject; both enter other people's subjects on behalf of the subject teacher with a reason, and their own subjects normally. The head teacher and school administrator are unchanged. See `docs/EXAM_FLOW.md`. Tests: `tests/test_phase37_mark_entry_rules.py` (14).
+
+## Phase 38 - Subjects per class
+
+Setup > Subjects per class: bulk assign or remove subjects for classes by academic year (one subject to all classes, all subjects to one class, all to all, or any selection), with a summary, a class x subject grid and per-class management. Exam paper generation reads it and links here when a class has none. See `docs/SUBJECTS_PER_CLASS.md`. Tests: `tests/test_phase38_subjects_per_class.py` (20).
+
+## Phase 39 - Streams in the marks sheet and pupil import
+
+The marks template has Class and Stream columns and the upload validates them; the pupil import has a `stream` column checked against the academic year and class. See `docs/STREAMS_IN_IMPORTS.md`. Tests: `tests/test_phase39_stream_imports.py` (22).
+
+## Phase 40 - Results reports, report designer and weighted report cards
+
+Exam-set printouts and class/stream/consolidated broadsheets (PDF and Excel), interim "visitation day" results, saved report layouts, weighted-contribution columns on the report card, and reproducible published cards, all from one results engine. See `docs/RESULTS_REPORTS.md`. Tests: `tests/test_phase40_results_reports.py` (49).
+
 ## What remains before go-live
 The parent password reset, the real Pesapal checkout and an SMS adapter, a persisted staff session for offline sign-in, and offline roster prefetch.

@@ -13,7 +13,7 @@ export interface ModerationItem {
   mean_percent: number | null; median_percent: number | null; lowest_percent: number | null; highest_percent: number | null;
   outliers: { pupil: string; admission_number: string; score: number; percent: number; note: string }[]; flags: string[];
 }
-export interface ImportRow { row: number; admission_number: string; pupil_name: string; mark: string; action: string; error: string }
+export interface ImportRow { row: number; admission_number: string; pupil_name: string; class_name?: string; stream_name?: string; uploaded_class?: string; uploaded_stream?: string; mark: string; action: string; error: string }
 export interface ImportResult { applied: boolean; rows: ImportRow[]; summary: Record<"new" | "change" | "unchanged" | "skip" | "error", number> }
 export interface HistoryRow { id: string; pupil_name: string; old_score: string | null; old_status: string; new_score: string | null; new_status: string; reason: string; changed_by_name: string; changed_at: string }
 
@@ -41,15 +41,15 @@ export function useSessions(term: string | undefined) {
 export function useCreateSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { term: string; name: string }) => unwrap(api.POST("/api/v1/assessments/sessions/", { body })),
+    mutationFn: (body: { term: string; name: string; set_type?: string | null }) => unwrap(api.POST("/api/v1/assessments/sessions/", { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["exam-sessions"] }),
   });
 }
 export function useAdvanceSession() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; to: SessionStatus; reason?: string }) =>
-      unwrap(api.POST("/api/v1/assessments/sessions/{id}/advance/", { params: { path: { id: v.id } }, body: { to: v.to, reason: v.reason ?? "" } })),
+    mutationFn: (v: { id: string; to: SessionStatus; reason?: string; allow_incomplete?: boolean }) =>
+      unwrap(api.POST("/api/v1/assessments/sessions/{id}/advance/", { params: { path: { id: v.id } }, body: { to: v.to, reason: v.reason ?? "", allow_incomplete: v.allow_incomplete ?? false } })),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["exam-sessions"] }); qc.invalidateQueries({ queryKey: ["assessments"] }); },
   });
 }

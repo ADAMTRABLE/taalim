@@ -7,6 +7,11 @@ const REASONS: Record<string, string> = {
   unparseable_date: "is not a date we can read (use 2026-03-31 or 31/03/2026)",
   date_in_future: "is in the future",
   no_matching_class_level: "does not match any class level in Setup",
+  stream_required: "is required: this class is split into streams",
+  no_matching_stream: "is not a stream of this class for this academic year",
+  stream_belongs_to_other_class: "belongs to a different class",
+  no_streams_for_class: "is not needed: this class has no streams (leave it empty)",
+  no_academic_year: "cannot be checked because there is no academic year yet",
   no_matching_pupil: "does not match any pupil's admission number",
   negative_amount: "cannot be negative",
   zero_amount: "is zero, so there is nothing to import",
@@ -24,14 +29,15 @@ const SPECIFIC: Record<string, string> = {
 
 const FIELDS: Record<string, string> = {
   admission_number: "Admission number", first_name: "First name", last_name: "Last name", date_of_birth: "Date of birth",
-  admission_date: "Admission date", class_level: "Class", sex: "Sex", phone: "Phone", relationship_type: "Relationship",
+  admission_date: "Admission date", class_level: "Class", stream: "Stream", sex: "Sex", phone: "Phone", relationship_type: "Relationship",
   linked_pupil_admission_number: "Pupil admission number", pupil_admission_number: "Pupil admission number",
   opening_balance_minor_units: "Opening balance",
 };
 
 export const fieldLabel = (f: string) => FIELDS[f] ?? f.replace(/_/g, " ");
-export const describeError = (e: { field: string; reason: string }) =>
-  `${fieldLabel(e.field)} ${SPECIFIC[`${e.field}:${e.reason}`] ?? REASONS[e.reason] ?? e.reason.replace(/_/g, " ")}`;
+/** `detail` (when the server gives one) names the exact classes and streams, so it is shown in place of the generic wording. */
+export const describeError = (e: { field: string; reason: string; detail?: string }) =>
+  e.detail ? `${fieldLabel(e.field)}: ${e.detail}` : `${fieldLabel(e.field)} ${SPECIFIC[`${e.field}:${e.reason}`] ?? REASONS[e.reason] ?? e.reason.replace(/_/g, " ")}`;
 
 export interface EntityInfo {
   key: "pupils" | "guardians" | "opening_balances";
@@ -45,8 +51,8 @@ export interface EntityInfo {
 export const ENTITIES: EntityInfo[] = [
   {
     key: "pupils", title: "Pupils",
-    blurb: "Admit many pupils at once, each enrolled in a class for the year you choose.",
-    columns: ["admission_number", "first_name", "last_name", "class_level", "other_names", "date_of_birth", "sex", "admission_date"],
+    blurb: "Admit many pupils at once, each enrolled in a class and, where the class has streams, in the right stream for the year you choose.",
+    columns: ["admission_number", "first_name", "last_name", "class_level", "stream", "other_names", "date_of_birth", "sex", "admission_date"],
     needs: "academic_year", order: "Do this first.",
   },
   {

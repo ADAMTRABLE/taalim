@@ -16,10 +16,9 @@ export type InventoryItem = components["schemas"]["InventoryItem"];
 export type InventoryTransaction = components["schemas"]["InventoryTransaction"];
 
 // ---- which optional modules are switched on ----
-export function useFeatures(enabled = true) {
+export function useFeatures() {
   return useQuery({
     queryKey: ["features"],
-    enabled,
     staleTime: 60_000,
     queryFn: () => unwrap(api.GET("/api/v1/schools/me/features/")) as Promise<FeatureToggles>,
   });

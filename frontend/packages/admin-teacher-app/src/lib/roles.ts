@@ -5,11 +5,13 @@
  * "maybe" and shown, since their grants aren't in the token.
  */
 const ADMIN = ["school_admin", "head_teacher"];
-export const ACADEMIC_REPORT_ROLES = [...ADMIN, "deputy_head_teacher", "teacher", "class_teacher"];
+// Runs all academic work for the school (assessments.approve on the backend).
+const ACADEMIC_ADMIN = [...ADMIN, "director_of_studies"];
+export const ACADEMIC_REPORT_ROLES = [...ACADEMIC_ADMIN, "deputy_head_teacher", "teacher", "class_teacher"];
 export const ATTENDANCE_REPORT_ROLES = ACADEMIC_REPORT_ROLES;
 export const FINANCE_REPORT_ROLES = [...ADMIN, "bursar"];
 export const ADMIN_REPORT_ROLES = [...ADMIN, "registrar"];
-export const COMMUNICATION_ROLES = [...ADMIN, "deputy_head_teacher", "teacher", "class_teacher", "bursar", "registrar"];
+export const COMMUNICATION_ROLES = [...ACADEMIC_ADMIN, "deputy_head_teacher", "teacher", "class_teacher", "bursar", "registrar"];
 // Mirrors the backend: upload needs pupils.create (admin, registrar); approving the commit needs pupils.approve (admin, head teacher).
 export const IMPORT_UPLOAD_ROLES = ["school_admin", "registrar"];
 export const IMPORT_COMMIT_ROLES = ["school_admin", "head_teacher"];
@@ -39,18 +41,36 @@ export function canSee(role: string | undefined, allowed: string[]): boolean {
 export const ANY_REPORT_ROLES = [...new Set([...ACADEMIC_REPORT_ROLES, ...FINANCE_REPORT_ROLES, ...ADMIN_REPORT_ROLES])];
 
 // Teachers can print published report cards; only the head teacher or administrator publishes them (assessments.approve).
-export const REPORT_CARD_PUBLISH_ROLES = [...ADMIN];
+export const REPORT_CARD_PUBLISH_ROLES = [...ACADEMIC_ADMIN];
 
 // Branding of receipts and report cards: School Admin only (matches the backend).
 export const BRANDING_ROLES = ["school_admin"];
 
 // Exam setup (assessment kinds, exam sessions, moderation): head teacher and administrator (assessments.approve).
-export const EXAM_SETUP_ROLES = [...ADMIN];
+export const EXAM_SETUP_ROLES = [...ACADEMIC_ADMIN];
 
 // Staff register and teaching assignments: backend needs staff.view (admin, head, deputy).
-export const STAFF_ROLES = [...ADMIN, "deputy_head_teacher"];
+export const STAFF_ROLES = [...ACADEMIC_ADMIN, "deputy_head_teacher"];
 // "My classes" is for people who teach.
-export const TEACHING_ROLES = ["teacher", "class_teacher", "head_teacher", "deputy_head_teacher"];
+export const TEACHING_ROLES = ["teacher", "class_teacher", "head_teacher", "deputy_head_teacher", "director_of_studies"];
 
 /** Admissions: who can take applications, offer places and admit pupils. */
 export const ADMISSION_ROLES = ["school_admin", "registrar"];
+
+/** Administration: the School Administrator runs everything; the head teacher may read the audit log. */
+export const ADMIN_AREA_ROLES = ["school_admin", "head_teacher"];
+
+/** Roles that run the school day (everything except classroom teachers, who work through "My classes"). */
+export const SCHOOL_OFFICE_ROLES = [...ACADEMIC_ADMIN, "deputy_head_teacher"];
+export const PUPIL_LIST_ROLES = [...SCHOOL_OFFICE_ROLES, "registrar", "bursar"];
+/** Setup (years, terms, classes, subjects, streams) is configuration, not for classroom teachers. */
+export const SETUP_ROLES = [...SCHOOL_OFFICE_ROLES];
+export const TEACHER_ROLES = ["teacher", "class_teacher"];
+
+/** People who can act on the setup checklist, so the only ones who see its warning. */
+export const SETUP_WATCH_ROLES = [...SCHOOL_OFFICE_ROLES, "bursar", "registrar"];
+
+/** Everyone who can raise or answer an approval request. Who answers what is each school's own chain. */
+export const APPROVAL_ROLES = [...new Set([...ACADEMIC_ADMIN, "deputy_head_teacher", "bursar", "registrar"])];
+/** Only the administrator edits the approver chains. */
+export const APPROVAL_SETUP_ROLES = ["school_admin"];

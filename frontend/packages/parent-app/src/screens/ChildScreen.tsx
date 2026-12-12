@@ -1,7 +1,7 @@
 import { downloadReceipt, downloadReportCard, downloadStatement } from "../lib/pdf";
 import { useState } from "react";
 import { useCached, useOnline } from "../lib/cache";
-import { fetchChild, fetchHomework, saveEmergency, type ChildDetail } from "../lib/queries";
+import { fetchChild, fetchFeedback, fetchHomework, saveEmergency, sendFeedback, type ChildDetail } from "../lib/queries";
 import { go } from "../lib/router";
 import { DAYS, longDate, ugx } from "../lib/format";
 import { Freshness, Pill, Screen, TopBar } from "../components";
@@ -29,9 +29,9 @@ export function ChildScreen({ pupilId }: { pupilId: string }) {
               ))}
             </div>
             {tab === "Overview" && <Overview c={c} />}
-            {tab === "Attendance" && <Attendance c={c} />}
-            {tab === "Fees" && <Fees c={c} />}
-            {tab === "Results" && <Results c={c} />}
+            {tab === "Attendance" && <><Attendance c={c} /><CommentBox id={c.id} topic="attendance" /></>}
+            {tab === "Fees" && <><Fees c={c} /><CommentBox id={c.id} topic="fees" /></>}
+            {tab === "Results" && <><Results c={c} /><CommentBox id={c.id} topic="marks" /></>}
             {tab === "Homework" && <Homework id={c.id} />}
             {tab === "Timetable" && <Timetable c={c} />}
             {tab === "Contacts" && <Contacts c={c} onSaved={q.reload} />}
@@ -261,5 +261,35 @@ function Contacts({ c, onSaved }: { c: ChildDetail; onSaved: () => void }) {
       {msg && <div className={msg.ok ? "note" : "err"} role="alert">{msg.text}</div>}
       <button className="btn" disabled={busy || !online || !c.can_pay}>{busy ? "Saving…" : "Save contacts"}</button>
     </form>
+  );
+}
+
+/** Lets a parent write to the school about this child's fees, attendance or marks, and read the reply. */
+function CommentBox({ id, topic }: { id: string; topic: "fees" | "attendance" | "marks" }) {
+  const q = useCached(`feedback.${id}`, () => fetchFeedback(id));
+  const online = useOnline();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [sent, setSent] = useState(false);
+  const mine = (q.data ?? []).filter((f) => f.topic === topic);
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <h3 style={{ fontSize: "1rem" }}>Comment or question for the school</h3>
+      <label htmlFor={`fb-${topic}`}>Your message</label>
+      <textarea id={`fb-${topic}`} rows={3} maxLength={1000} value={text} onChange={(e) => { setText(e.target.value); setSent(false); }} style={{ width: "100%", font: "inherit", padding: 10, border: "1.5px solid #9aa3b5", borderRadius: 8 }} />
+      {err && <div className="err" role="alert">{err}</div>}
+      {sent && <p className="ok" role="status">Sent. The school will reply here.</p>}
+      <button className="btn" style={{ marginTop: 8 }} disabled={!online || busy || text.trim().length < 3}
+        onClick={async () => { setBusy(true); setErr(""); try { await sendFeedback(id, topic, text); setText(""); setSent(true); q.reload(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } }}>
+        {busy ? "Sending…" : "Send to school"}
+      </button>
+      {mine.map((f) => (
+        <div key={f.id} style={{ marginTop: 12, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+          <p style={{ margin: 0 }}>{f.message}</p>
+          {f.reply ? <p className="note" style={{ margin: "6px 0 0" }}>School reply: {f.reply}</p> : <p className="muted" style={{ margin: "4px 0 0" }}>Waiting for a reply</p>}
+        </div>
+      ))}
+    </div>
   );
 }

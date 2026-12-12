@@ -22,24 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"],
-  "exclude": [
-    "src/pages/AdminPage.tsx",
-    "src/pages/ApprovalsPage.tsx",
-    "src/pages/ExamReportsPage.tsx",
-    "src/pages/ParentCommentsPage.tsx",
-    "src/pages/PlatformPage.tsx",
-    "src/pages/RemarkRequestsPage.tsx",
-    "src/pages/ReportDesignerPage.tsx",
-    "src/pages/ResultSchemesPage.tsx",
-    "src/pages/ResultsReportsPage.tsx",
-    "src/pages/SetupChecklistPage.tsx",
-    "src/lib/queries/resultsReports.ts",
-    "src/lib/reportDesigner.ts",
-    "src/components/reports",
-    "src/components/ReportPreview.tsx",
-    "src/lib/queries/examReports.ts",
-    "src/lib/queries/examFlow.ts",
-    "src/lib/__tests__/reportDesigner.test.ts"
-  ]
+  "include": ["src"]
 }

@@ -26,7 +26,8 @@ export function TimetablePage() {
   const subjects = useSubjects();
   const staff = useStaffList();
   const { options: classOptions } = useClassOptions();
-  const streamOptions = classOptions.filter((o) => o.stream);
+  // A timetable belongs to a stream, or to the whole class when the class has no streams.
+  const streamOptions = classOptions;
 
   const [termId, setTermId] = useState("");
   const [streamKey, setStreamKey] = useState("");
@@ -37,10 +38,12 @@ export function TimetablePage() {
   }, [terms.data, termId]);
   useEffect(() => setEditing(null), [termId, streamKey]);
 
-  const streamId = streamOptions.find((o) => o.value === streamKey)?.stream;
+  const picked = streamOptions.find((o) => o.value === streamKey);
+  const streamId = picked?.stream;
+  const classLevelId = picked?.classLevel;
   const termSlots = useTermTimetable(termId);
   const assignments = useTeacherAssignments(termId);
-  const slots = (termSlots.data ?? []).filter((s) => s.stream === streamId);
+  const slots = (termSlots.data ?? []).filter((s: any) => (streamId ? s.stream === streamId : !s.stream && s.class_level === classLevelId));
   const subjectName = new Map((subjects.data ?? []).map((s) => [s.id, s.name]));
   const staffName = new Map((staff.data ?? []).map((s) => [s.id, `${s.first_name} ${s.last_name}`]));
   const del = useDeleteSlot();
@@ -50,19 +53,19 @@ export function TimetablePage() {
   return (
     <AppShell>
       <h1 className="font-display text-3xl font-medium text-ink mb-1">Timetable</h1>
-      <p className="text-ink/60 text-sm mb-8">Build a stream’s weekly timetable. A teacher can’t be booked in two places at once.</p>
+      <p className="text-ink/60 text-sm mb-8">Build a class’s weekly timetable. A teacher can’t be booked in two places at once.</p>
 
       <Card className="mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <SelectField label="Term" id="tt-term" value={termId} onChange={setTermId}
             options={(terms.data ?? []).map((t) => ({ value: t.id, label: t.name }))} />
-          <SelectField label="Stream" id="tt-stream" value={streamKey} onChange={setStreamKey} placeholder="Choose a stream…"
+          <SelectField label="Class" id="tt-stream" value={streamKey} onChange={setStreamKey} placeholder="Choose a class…"
             options={streamOptions.map((o) => ({ value: o.value, label: o.label }))} />
         </div>
       </Card>
 
-      {!streamId ? (
-        <p className="text-sm text-ink/50">Pick a stream to build its timetable.</p>
+      {!picked ? (
+        <p className="text-sm text-ink/50">Pick a class to build its timetable.</p>
       ) : (
         <>
           <Card className="p-0 overflow-x-auto mb-6">
@@ -120,9 +123,9 @@ export function TimetablePage() {
           {editing && (
             <SlotForm
               key={`${editing.day}-${editing.period}`}
-              day={editing.day} period={editing.period} termId={termId} streamId={streamId}
+              day={editing.day} period={editing.period} termId={termId} streamId={streamId} classLevelId={classLevelId}
               subjects={subjects.data ?? []} staffName={staffName}
-              assignments={(assignments.data ?? []).filter((a) => a.stream === streamId)}
+              assignments={(assignments.data ?? []).filter((a: any) => (streamId ? a.stream === streamId || (!a.stream && a.class_level === classLevelId) : !a.stream && a.class_level === classLevelId))}
               allSlots={termSlots.data ?? []}
               onDone={() => setEditing(null)}
             />
@@ -134,7 +137,7 @@ export function TimetablePage() {
 }
 
 function SlotForm(props: {
-  day: number; period: number; termId: string; streamId: string;
+  day: number; period: number; termId: string; streamId?: string; classLevelId?: string;
   subjects: { id: string; name: string }[]; staffName: Map<string, string>;
   assignments: { staff: string; subject: string }[];
   allSlots: { staff: string; day_of_week: number; period_number: number }[];
@@ -148,7 +151,7 @@ function SlotForm(props: {
   const [start, setStart] = useState(times.start);
   const [end, setEnd] = useState(times.end);
 
-  // Only subjects with an assigned teacher in this stream are bookable.
+  // Only subjects with an assigned teacher in this class are bookable.
   const subjectOptions = props.subjects.filter((s) => props.assignments.some((a) => a.subject === s.id));
   const busy = useMemo(
     () => new Set(props.allSlots.filter((s) => s.day_of_week === props.day && s.period_number === props.period).map((s) => s.staff)),
@@ -172,7 +175,7 @@ function SlotForm(props: {
     e.preventDefault();
     create.mutate(
       {
-        stream: props.streamId, subject, staff: teacher, term: props.termId,
+        ...(props.streamId ? { stream: props.streamId } : { class_level: props.classLevelId }), subject, staff: teacher, term: props.termId,
         day_of_week: props.day as never, period_number: props.period,
         start_time: start, end_time: end, room: room || undefined,
       },
@@ -198,7 +201,7 @@ function SlotForm(props: {
         </div>
         {subjectOptions.length === 0 && (
           <p className="col-span-full text-xs text-ink/50">
-            No teachers are assigned to this stream for the term yet — assign them first (Staff → teacher assignments).
+            No teachers are assigned to this class for the term yet — assign them first (Staff → teacher assignments).
           </p>
         )}
       </form>

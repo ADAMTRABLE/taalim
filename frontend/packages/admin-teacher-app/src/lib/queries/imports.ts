@@ -13,10 +13,14 @@ export interface BatchSummary {
   valid_count?: number;
   flagged_count?: number;
   committed_count?: number;
+  academic_year?: string;
+  academic_year_name?: string;
+  skipped_at_commit?: number;
 }
 export interface RowError {
   field: string;
   reason: string;
+  detail?: string;
 }
 
 export const summaryOf = (b: { summary: unknown }): BatchSummary => (b.summary ?? {}) as BatchSummary;
@@ -41,7 +45,7 @@ export function useImportBatch(id: string | null) {
 export function useUploadImport() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { entity_type: EntityType; csv_content: string; original_filename: string }) =>
+    mutationFn: (body: { entity_type: EntityType; csv_content: string; original_filename: string; academic_year?: string }) =>
       unwrap(api.POST("/api/v1/imports/upload/", { body })),
     onSuccess: (batch) => {
       qc.setQueryData(["imports", "batch", batch.id], batch);

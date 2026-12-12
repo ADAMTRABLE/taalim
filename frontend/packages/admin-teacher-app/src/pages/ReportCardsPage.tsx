@@ -10,6 +10,7 @@ import { REPORT_CARD_PUBLISH_ROLES, canSee } from "../lib/roles";
 import { useTerms } from "../lib/queries/academics";
 import { downloadReportCard, usePublishReportCards, useReportCards } from "../lib/queries/reportCards";
 import { useRoster } from "../lib/queries/roster";
+import { useReportLayouts } from "../lib/queries/resultsReports";
 import { errorMessage } from "../lib/queries/util";
 
 export function ReportCardsPage() {
@@ -28,7 +29,9 @@ export function ReportCardsPage() {
   }, [terms.data, termId]);
 
   const cls = options.find((o) => o.value === classKey);
-  const scope = { term: termId, stream: cls?.stream, classLevel: cls?.stream ? undefined : cls?.classLevel };
+  const layouts = useReportLayouts();
+  const [layout, setLayout] = useState("");
+  const scope = { term: termId, stream: cls?.stream, classLevel: cls?.stream ? undefined : cls?.classLevel, layout: layout || undefined };
   const roster = useRoster(scope);
   const cards = useReportCards(termId);
   const publish = usePublishReportCards();
@@ -79,6 +82,7 @@ export function ReportCardsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <SelectField label="Term" id="rc-term" value={termId} onChange={setTermId} options={(terms.data ?? []).map((t) => ({ value: t.id, label: t.name }))} />
           <SelectField label="Class" id="rc-class" value={classKey} onChange={setClassKey} placeholder="Choose a class…" options={options.map((o) => ({ value: o.value, label: o.label }))} />
+          <SelectField label="Report layout" id="rc-layout" value={layout} onChange={setLayout} placeholder="Term Report Card (default)" options={(layouts.data ?? []).filter((l) => l.is_active).map((l) => ({ value: l.id, label: l.name }))} />
           {canPublish && <Button onClick={publishNow} disabled={!termId || !cls || publish.isPending || (roster.data?.length ?? 0) === 0}>{publish.isPending ? "Publishing…" : published ? "Publish again" : "Publish report cards"}</Button>}
         </div>
         {!canPublish && <p className="text-xs text-ink/60 mt-3">Only the head teacher or school administrator publishes report cards. You can print the ones already published.</p>}

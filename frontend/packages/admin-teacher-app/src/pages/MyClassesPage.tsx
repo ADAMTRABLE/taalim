@@ -33,7 +33,9 @@ export function MyClassesPage() {
                     <tr key={a.id}>
                       <td className="px-4 py-3 font-semibold">{a.class_label}{a.is_class_teacher && <span className="ml-2 text-xs text-chalkboard-light">Class teacher</span>}</td>
                       <td className="px-4 py-3">{a.subject}</td><td className="px-4 py-3 font-data">{a.pupils}</td>
-                      <td className="px-4 py-3 text-right"><Link className="underline underline-offset-2 text-chalkboard" to="/marks">Enter marks</Link></td>
+                      <td className="px-4 py-3 text-right space-x-3 whitespace-nowrap">
+                        {["/pupils|Pupils", "/attendance|Attendance", "/marks|Marks", "/timetable|Timetable"].map((x) => { const [to, label] = x.split("|"); return <Link key={to} className="underline underline-offset-2 text-chalkboard" to={to}>{label}</Link>; })}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -4,6 +4,7 @@ import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { TextField, SelectField } from "../components/ui/Field";
 import { useSubjects, useTerms } from "../lib/queries/academics";
+import { useRequestRemark } from "../lib/queries/termRules";
 import { useClassOptions } from "../lib/classOptions";
 import {
   useAssessments,
@@ -16,6 +17,10 @@ import {
 import { useRoster } from "../lib/queries/roster";
 import { downloadMarksTemplate, useAssessmentHistory, useAssessmentTypes, useImportMarks, useSessions, type ImportResult } from "../lib/queries/exams";
 import { errorMessage } from "../lib/queries/util";
+import { useMyScope, useSetupStatus, useSubmitSheet, useUnsubmitSheet } from "../lib/queries/examFlow";
+import { useAuthStore } from "../lib/authStore";
+import { decodeJwtClaims } from "../lib/jwt";
+import { EXAM_SETUP_ROLES, canSee } from "../lib/roles";
 
 export function MarksPage() {
   const terms = useTerms();
@@ -27,6 +32,12 @@ export function MarksPage() {
   const [subjectId, setSubjectId] = useState("");
   const [assessmentId, setAssessmentId] = useState("");
   const [showNew, setShowNew] = useState(false);
+  const tokens = useAuthStore((s) => s.tokens);
+  const role = tokens ? decodeJwtClaims(tokens.access)?.role : undefined;
+  const isAdmin = role === "platform_super_admin" || canSee(role, EXAM_SETUP_ROLES);
+  const status = useSetupStatus();
+  // Once the school has a result scheme, the scheme alone decides how much each part counts.
+  const underScheme = status.data ? !status.data.scheme.legacy_weights : false;
 
   // Default to the current term once terms load.
   useEffect(() => {
@@ -35,12 +46,25 @@ export function MarksPage() {
     }
   }, [terms.data, termId]);
 
-  const cls = classOptions.find((o) => o.value === classKey);
+  // A subject teacher may pick only their own classes and subjects; a class teacher also the rest of their class.
+  const myScope = useMyScope(termId);
+  const restricted = myScope.data?.restricted === true;
+  const scopeRows = restricted ? (myScope.data?.rows ?? []) : [];
+  const allowedClasses = restricted
+    ? classOptions.filter((o) => scopeRows.some((r) => (o.stream ? r.stream === o.stream : !r.stream && r.class_level === o.classLevel)))
+    : classOptions;
+  const cls = allowedClasses.find((o) => o.value === classKey);
+  const subjectChoices = restricted
+    ? scopeRows.filter((r) => cls && (cls.stream ? r.stream === cls.stream : !r.stream && r.class_level === cls.classLevel))
+        .map((r) => ({ value: r.subject, label: r.basis === "on_behalf" ? `${r.subject_name} (on behalf)` : r.subject_name }))
+    : (subjects.data ?? []).map((s) => ({ value: s.id, label: s.name }));
   const scope = { term: termId, subject: subjectId, stream: cls?.stream, classLevel: cls?.stream ? undefined : cls?.classLevel };
   const ready = Boolean(termId && subjectId && cls);
 
   const assessments = useAssessments(scope);
   const selected = assessments.data?.find((a) => a.id === assessmentId);
+  // Entering for a subject someone else teaches (class teacher, Director of Studies): every change needs a reason.
+  const onBehalf = (selected as { entry_basis?: string } | undefined)?.entry_basis === "on_behalf";
 
   // Drop the selected assessment when the class/subject/term changes under it.
   useEffect(() => setAssessmentId(""), [termId, classKey, subjectId]);
@@ -58,11 +82,11 @@ export function MarksPage() {
           />
           <SelectField
             label="Class" id="marks-class" value={classKey} onChange={setClassKey} placeholder="Choose a class…"
-            options={classOptions.map((o) => ({ value: o.value, label: o.label }))}
+            options={allowedClasses.map((o) => ({ value: o.value, label: o.label }))}
           />
           <SelectField
             label="Subject" id="marks-subject" value={subjectId} onChange={setSubjectId} placeholder="Choose a subject…"
-            options={(subjects.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
+            options={subjectChoices}
           />
         </div>
       </Card>
@@ -78,6 +102,7 @@ export function MarksPage() {
 
           {showNew && (
             <NewAssessmentForm
+              underScheme={underScheme} isAdmin={isAdmin}
               scope={scope}
               onDone={(id) => { setShowNew(false); setAssessmentId(id); }}
             />
@@ -94,8 +119,8 @@ export function MarksPage() {
                   a.id === assessmentId ? "bg-chalkboard text-manila border-chalkboard" : "border-ink/20 hover:border-ink/40 text-ink"
                 }`}
               >
-                {a.name}
-                <span className="ml-2 font-data text-xs opacity-70">/{a.max_score} · {a.weight_percent}%</span>
+                {a.submitted_at ? "✓ " : ""}{a.name}
+                <span className="ml-2 font-data text-xs opacity-70">/{a.max_score}{underScheme ? "" : ` · ${a.weight_percent}%`}</span>
               </button>
             ))}
             {assessments.data?.length === 0 && <p className="text-sm text-ink/50">No assessments for this class yet.</p>}
@@ -103,8 +128,9 @@ export function MarksPage() {
 
           {selected && (
             <>
-              <BulkUpload assessmentId={selected.id} name={selected.name} closed={selected.session_status === "closed" || selected.session_status === "moderated"} />
-              <ScoreGrid assessmentId={selected.id} maxScore={selected.max_score} scope={scope} sessionStatus={selected.session_status ?? null} />
+              <SheetPanel assessmentId={selected.id} submittedAt={selected.submitted_at ?? null} onBehalf={onBehalf} />
+              <BulkUpload assessmentId={selected.id} name={selected.name} closed={selected.session_status === "closed" || selected.session_status === "moderated"} onBehalf={onBehalf} />
+              <ScoreGrid assessmentId={selected.id} maxScore={selected.max_score} scope={scope} sessionStatus={selected.session_status ?? null} onBehalf={onBehalf} />
               <HistoryPanel assessmentId={selected.id} />
             </>
           )}
@@ -118,7 +144,31 @@ export function MarksPage() {
 
 type Scope = { term: string; subject: string; stream?: string; classLevel?: string };
 
-function NewAssessmentForm({ scope, onDone }: { scope: Scope; onDone: (id: string) => void }) {
+/** Hand the sheet in once every pupil has a mark (or is absent / excused). Changing a mark takes it back. */
+function SheetPanel({ assessmentId, submittedAt, onBehalf }: { assessmentId: string; submittedAt: string | null; onBehalf: boolean }) {
+  const submit = useSubmitSheet();
+  const unsubmit = useUnsubmitSheet();
+  const [why, setWhy] = useState("");
+  const err = submit.error ?? unsubmit.error;
+  const blocked = onBehalf && !why.trim();
+  return (
+    <Card className="mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-ink">{submittedAt ? "Sheet handed in" : "Hand in this sheet"}</h3>
+          <p className="text-sm text-ink/60">{submittedAt ? `Submitted ${new Date(submittedAt).toLocaleString()}. Changing a mark takes it back.` : "Every pupil needs a mark, or to be marked absent or excused."}</p>
+        </div>
+        {submittedAt
+          ? <Button type="button" variant="secondary" disabled={unsubmit.isPending || blocked} onClick={() => { submit.reset(); unsubmit.mutate({ id: assessmentId, reason: why }); }}>Take back to edit</Button>
+          : <Button type="button" disabled={submit.isPending || blocked} onClick={() => { unsubmit.reset(); submit.mutate({ id: assessmentId, reason: why }); }}>{submit.isPending ? "Submitting…" : "Submit sheet"}</Button>}
+      </div>
+      {onBehalf && <TextField label="Reason (you are handing this in for the subject teacher)" id="sheet-reason" value={why} onChange={(e) => setWhy(e.target.value)} />}
+      {err && <p role="alert" className="text-sm text-stamp mt-2">{errorMessage(err)}</p>}
+    </Card>
+  );
+}
+
+function NewAssessmentForm({ scope, onDone, underScheme, isAdmin }: { scope: Scope; onDone: (id: string) => void; underScheme: boolean; isAdmin: boolean }) {
   const create = useCreateAssessment();
   const types = useAssessmentTypes();
   const sessions = useSessions(scope.term);
@@ -127,7 +177,8 @@ function NewAssessmentForm({ scope, onDone }: { scope: Scope; onDone: (id: strin
   const [sessionId, setSessionId] = useState("");
   const [max, setMax] = useState("100");
   const [weight, setWeight] = useState("");
-  const activeTypes = (types.data ?? []).filter((t) => t.is_active);
+  // Under a result scheme exam papers come from the exam event, so a teacher adds continuous assessments only.
+  const activeTypes = (types.data ?? []).filter((t) => t.is_active && (!underScheme || isAdmin || (t as { category?: string }).category === "continuous"));
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -135,7 +186,8 @@ function NewAssessmentForm({ scope, onDone }: { scope: Scope; onDone: (id: strin
       {
         term: scope.term, subject: scope.subject,
         stream: scope.stream ?? null, class_level: scope.stream ? null : (scope.classLevel ?? null),
-        name, type_ref: typeId, session: sessionId || null, max_score: Number(max), weight_percent: Number(weight),
+        name, type_ref: typeId, session: underScheme && !isAdmin ? null : (sessionId || null), max_score: Number(max),
+        ...(underScheme ? {} : { weight_percent: Number(weight) }),
       } as never,
       { onSuccess: (a) => onDone((a as { id: string }).id) },
     );
@@ -147,12 +199,16 @@ function NewAssessmentForm({ scope, onDone }: { scope: Scope; onDone: (id: strin
         <TextField label="Name" id="as-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mid-term test" required />
         <SelectField label="Kind" id="as-type" value={typeId} onChange={setTypeId} placeholder="Choose…" required
           options={activeTypes.map((t) => ({ value: t.id, label: t.name }))} />
-        <SelectField label="Exam session" id="as-session" value={sessionId} onChange={setSessionId} placeholder="None"
-          options={(sessions.data ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.status.replace("_", " ")})` }))} />
+        {(!underScheme || isAdmin) && (
+          <SelectField label="Exam session" id="as-session" value={sessionId} onChange={setSessionId} placeholder={underScheme ? "Continuous assessment" : "None"}
+            options={(sessions.data ?? []).map((x) => ({ value: x.id, label: `${x.name} (${x.status.replace("_", " ")})` }))} />
+        )}
         <TextField label="Out of" id="as-max" type="number" min={1} value={max} onChange={(e) => setMax(e.target.value)} required />
-        <TextField label="Weight %" id="as-weight" type="number" min={0} max={100} value={weight} onChange={(e) => setWeight(e.target.value)} required />
+        {!underScheme && <TextField label="Weight %" id="as-weight" type="number" min={0} max={100} value={weight} onChange={(e) => setWeight(e.target.value)} required />}
+        {underScheme && <p className="col-span-2 text-sm text-ink/60">How much this counts is decided by the school's result scheme. You only set the maximum mark.</p>}
         <div className="col-span-2 md:col-span-3 flex items-center gap-3">
           <Button type="submit" disabled={create.isPending}>{create.isPending ? "Creating…" : "Create assessment"}</Button>
+          {activeTypes.length > 0 && sessions.isSuccess && (sessions.data?.length ?? 0) === 0 && <span className="text-sm text-ink/60">No exam session for this term yet — leave it as None, or ask the head teacher to create one under Exam setup.</span>}
           {activeTypes.length === 0 && <span className="text-sm text-ink/60">No assessment kinds yet: the head teacher adds them under Exam setup.</span>}
           {create.error && <span role="alert" className="text-sm text-stamp">{errorMessage(create.error)}</span>}
         </div>
@@ -161,7 +217,7 @@ function NewAssessmentForm({ scope, onDone }: { scope: Scope; onDone: (id: strin
   );
 }
 
-function BulkUpload({ assessmentId, name, closed }: { assessmentId: string; name: string; closed: boolean }) {
+function BulkUpload({ assessmentId, name, closed, onBehalf }: { assessmentId: string; name: string; closed: boolean; onBehalf: boolean }) {
   const imp = useImportMarks(assessmentId);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -183,7 +239,7 @@ function BulkUpload({ assessmentId, name, closed }: { assessmentId: string; name
           <span className="sr-only">Marks file</span>
           <input type="file" aria-label="Marks file" accept=".xlsx,.csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setResult(null); setErr(""); }} />
         </label>
-        {closed && <TextField label="Reason for changes" id="bulk-reason" value={reason} onChange={(e) => setReason(e.target.value)} />}
+        {(closed || onBehalf) && <TextField label={onBehalf ? "Reason (on behalf of the subject teacher)" : "Reason for changes"} id="bulk-reason" value={reason} onChange={(e) => setReason(e.target.value)} />}
         <Button type="button" disabled={!file || imp.isPending} onClick={() => run(false)}>{imp.isPending ? "Checking…" : "Check file"}</Button>
       </div>
       {err && <p role="alert" className="text-sm text-stamp mt-3">{err}</p>}
@@ -199,11 +255,11 @@ function BulkUpload({ assessmentId, name, closed }: { assessmentId: string; name
           {!result.applied && (
             <div className="max-h-64 overflow-auto border border-ink/10 rounded-sm">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs uppercase text-ink/50"><th className="px-3 py-2">Row</th><th>Adm. no.</th><th>Pupil</th><th>Mark</th><th>Result</th></tr></thead>
+                <thead><tr className="text-left text-xs uppercase text-ink/50"><th className="px-3 py-2">Row</th><th>Adm. no.</th><th>Pupil</th><th>Class</th><th>Stream</th><th>Mark</th><th>Result</th></tr></thead>
                 <tbody>
                   {result.rows.filter((r) => r.action !== "unchanged").map((r) => (
                     <tr key={r.row} className={`border-t border-ink/5 ${r.action === "error" ? "bg-stamp/5" : ""}`}>
-                      <td className="px-3 py-1.5 font-data">{r.row}</td><td className="font-data">{r.admission_number}</td><td>{r.pupil_name}</td><td className="font-data">{r.mark}</td>
+                      <td className="px-3 py-1.5 font-data">{r.row}</td><td className="font-data">{r.admission_number}</td><td>{r.pupil_name}</td><td>{r.class_name || "—"}</td><td>{r.stream_name || "—"}</td><td className="font-data">{r.mark}</td>
                       <td className={r.action === "error" ? "text-stamp" : "text-ink/70"}>{r.action === "error" ? r.error : r.action === "new" ? "New" : r.action === "change" ? "Changed" : "Left blank"}</td>
                     </tr>
                   ))}
@@ -247,14 +303,23 @@ function HistoryPanel({ assessmentId }: { assessmentId: string }) {
   );
 }
 
-function ScoreGrid({ assessmentId, maxScore, scope, sessionStatus }: { assessmentId: string; maxScore: number; scope: Scope; sessionStatus: string | null }) {
+function ScoreGrid({ assessmentId, maxScore, scope, sessionStatus, onBehalf }: { assessmentId: string; maxScore: number; scope: Scope; sessionStatus: string | null; onBehalf: boolean }) {
   const roster = useRoster({ stream: scope.stream, classLevel: scope.classLevel });
+  const [behalfReason, setBehalfReason] = useState("");
   const scores = useAssessmentScores(assessmentId);
   const saved = useMemo(() => new Map((scores.data ?? []).map((s) => [s.pupil, { score: s.score == null ? "" : String(Number(s.score)), status: s.status ?? "present" }])), [scores.data]);
   const closed = sessionStatus === "closed" || sessionStatus === "moderated";
+  const termsQ = useTerms();
+  const termClosed = (termsQ.data?.find((t) => t.id === scope.term) as any)?.status === "closed";
 
   return (
     <Card className="p-0 overflow-hidden mb-8">
+      {onBehalf && (
+        <div role="note" className="px-6 py-3 bg-marigold/15 border-b border-ink/10 text-sm" data-testid="on-behalf-note">
+          <p className="mb-2">You are entering marks <strong>on behalf of the subject teacher</strong>. Say why once; it is kept with every mark you save here.</p>
+          <TextField label="Reason" id="behalf-reason" value={behalfReason} onChange={(e) => setBehalfReason(e.target.value)} placeholder="For example: teacher on sick leave" />
+        </div>
+      )}
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wide text-ink/50 border-b border-ink/10">
@@ -269,7 +334,8 @@ function ScoreGrid({ assessmentId, maxScore, scope, sessionStatus }: { assessmen
               key={`${assessmentId}-${p.id}`}
               assessmentId={assessmentId} pupilId={p.id} maxScore={maxScore}
               name={`${p.first_name} ${p.last_name}`} admissionNumber={p.admission_number}
-              saved={saved.get(p.id)} loaded={!scores.isLoading} needsReason={closed} notOpen={sessionStatus === "draft"}
+              saved={saved.get(p.id)} loaded={!scores.isLoading} needsReason={closed} termClosed={termClosed} notOpen={sessionStatus === "draft"}
+              behalfReason={onBehalf ? behalfReason : ""} onBehalf={onBehalf}
             />
           ))}
           {roster.data?.length === 0 && (
@@ -285,9 +351,14 @@ type Mode = "present" | "absent" | "excused";
 
 function ScoreRow(props: {
   assessmentId: string; pupilId: string; name: string; admissionNumber: string;
-  maxScore: number; saved?: { score: string; status: string }; loaded: boolean; needsReason: boolean; notOpen: boolean;
+  maxScore: number; saved?: { score: string; status: string }; loaded: boolean; needsReason: boolean; notOpen: boolean; termClosed?: boolean;
+  behalfReason?: string; onBehalf?: boolean;
 }) {
   const enter = useEnterScore(props.assessmentId);
+  const remark = useRequestRemark();
+  const [asking, setAsking] = useState(false);
+  const [newScore, setNewScore] = useState("");
+  const [why, setWhy] = useState("");
   const [value, setValue] = useState("");
   const [mode, setMode] = useState<Mode>("present");
   const [reason, setReason] = useState("");
@@ -301,14 +372,41 @@ function ScoreRow(props: {
   function save(nextMode: Mode, nextValue: string) {
     if (nextMode === "present" && nextValue.trim() === "") return;
     if (props.needsReason && !reason.trim()) return;
+    // On behalf of the subject teacher, one shared reason covers the whole sheet; a closed-session reason still wins.
+    const why = reason.trim() || props.behalfReason?.trim() || "";
+    if (props.onBehalf && !why) return;
     enter.mutate(
-      { pupil: props.pupilId, score: nextMode === "present" ? nextValue : null, status: nextMode, reason },
+      { pupil: props.pupilId, score: nextMode === "present" ? nextValue : null, status: nextMode, reason: why },
       { onSuccess: () => { setDirty(false); setReason(""); } },
     );
   }
   const commit = () => { if (dirty) save(mode, value); };
   const outOfRange = mode === "present" && value !== "" && (Number(value) > props.maxScore || Number(value) < 0);
-  const waitingForReason = props.needsReason && dirty && !reason.trim();
+  const waitingForReason = (props.needsReason && dirty && !reason.trim()) || (!!props.onBehalf && dirty && !reason.trim() && !props.behalfReason?.trim());
+
+  if (props.termClosed) {
+    return (
+      <tr>
+        <td className="px-6 py-3">{props.name}</td>
+        <td className="px-6 py-3 font-data text-ink/60">{props.admissionNumber}</td>
+        <td className="px-6 py-2 text-sm">
+          <span className="font-data">{props.saved?.status === "present" || !props.saved ? (props.saved?.score ?? "—") : props.saved.status}</span>
+          <span className="ml-3 text-xs text-ink/50">Term closed</span>
+          {!asking ? (
+            <button type="button" className="ml-3 text-xs underline" onClick={() => setAsking(true)}>Request re-mark</button>
+          ) : (
+            <span className="flex flex-wrap items-center gap-2 mt-2">
+              <input aria-label={`Corrected mark for ${props.name}`} type="number" step="0.01" min={0} max={props.maxScore} value={newScore} onChange={(e) => setNewScore(e.target.value)} className="w-20 border border-ink/20 rounded-sm px-2 py-1 text-sm" />
+              <input aria-label={`Reason for re-mark of ${props.name}`} placeholder="Reason" value={why} onChange={(e) => setWhy(e.target.value)} className="w-44 border border-ink/20 rounded-sm px-2 py-1 text-sm" />
+              <button type="button" className="text-xs underline" onClick={() => remark.mutate({ assessment: props.assessmentId, pupil: props.pupilId, new_score: newScore, reason: why }, { onSuccess: () => setAsking(false) })}>Send request</button>
+              {remark.error && <span role="alert" className="text-stamp text-xs">{errorMessage(remark.error)}</span>}
+            </span>
+          )}
+          {remark.isSuccess && !asking && <span className="ml-3 text-xs text-chalkboard-light">Request sent</span>}
+        </td>
+      </tr>
+    );
+  }
 
   return (
     <tr>

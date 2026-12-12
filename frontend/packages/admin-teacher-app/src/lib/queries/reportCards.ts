@@ -19,8 +19,8 @@ export function useReportCards(term: string) {
 export function usePublishReportCards() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (scope: { term: string; stream?: string; classLevel?: string; allowIncomplete?: boolean }) =>
-      unwrap(api.POST("/api/v1/assessments/report-cards/publish/", { body: { term: scope.term, stream: scope.stream ?? null, class_level: scope.classLevel ?? null, allow_incomplete: scope.allowIncomplete ?? false } })),
+    mutationFn: (scope: { term: string; stream?: string; classLevel?: string; allowIncomplete?: boolean; layout?: string }) =>
+      unwrap(api.POST("/api/v1/assessments/report-cards/publish/", { body: { term: scope.term, stream: scope.stream ?? null, class_level: scope.classLevel ?? null, allow_incomplete: scope.allowIncomplete ?? false, layout: scope.layout ?? null } })),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["report-cards"] }); qc.invalidateQueries({ queryKey: ["term-results"] }); qc.invalidateQueries({ queryKey: ["remarks"] }); qc.invalidateQueries({ queryKey: ["annual"] }); },
   });
 }

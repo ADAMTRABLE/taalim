@@ -25,13 +25,14 @@ export function useAssessments(scope: Partial<ClassScope>) {
         unwrap(
           api.GET("/api/v1/assessments/", {
             params: {
+              // `for_stream` returns the stream's own assessments and the papers made for its whole class.
               query: {
                 term: scope.term,
                 subject: scope.subject,
-                stream: scope.stream,
                 class_level: scope.classLevel,
                 cursor,
-              },
+                ...(scope.stream ? { for_stream: scope.stream } : {}),
+              } as never,
             },
           }),
         ) as Promise<{ results: Assessment[]; next?: string | null }>,

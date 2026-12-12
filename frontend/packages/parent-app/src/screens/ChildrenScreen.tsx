@@ -14,6 +14,7 @@ export function ChildrenScreen() {
         {q.loading && <><div className="skeleton" /><div className="skeleton" /></>}
         {!q.data && q.error && <div className="err" role="alert">{q.error} <button className="link" onClick={q.reload}>Try again</button></div>}
         {q.data?.length === 0 && <p>No children are linked to your account yet. Please ask the school office.</p>}
+        <div className="cards">
         {q.data?.map((c) => (
           <button key={c.id} className="card" style={{ width: "100%", textAlign: "left", display: "block" }} onClick={() => go(`/child/${c.id}`)}>
             <div className="row"><h2 style={{ fontSize: "1.1rem" }}>{c.full_name}</h2><span className="muted">{c.class_name || "—"}</span></div>
@@ -25,6 +26,7 @@ export function ChildrenScreen() {
             </div>
           </button>
         ))}
+        </div>
       </Screen>
     </>
   );

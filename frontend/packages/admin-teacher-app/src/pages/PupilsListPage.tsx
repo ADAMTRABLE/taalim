@@ -5,6 +5,7 @@ import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { TextField, SelectField } from "../components/ui/Field";
 import { usePupils, useAdmitPupil } from "../lib/queries/pupils";
+import { lookalikes } from "../lib/queries/admissions";
 import { useAcademicYears, useClassLevels, useStreams } from "../lib/queries/academics";
 
 export function PupilsListPage() {
@@ -85,7 +86,9 @@ function AdmitPupilForm({ onDone }: { onDone: () => void }) {
   const [classLevel, setClassLevel] = useState("");
   const [stream, setStream] = useState("");
 
-  function handleSubmit(e: FormEvent) {
+  const dupes = lookalikes(admitPupil.error);
+
+  function handleSubmit(e: FormEvent, confirmDuplicate = false) {
     e.preventDefault();
     admitPupil.mutate(
       {
@@ -97,12 +100,14 @@ function AdmitPupilForm({ onDone }: { onDone: () => void }) {
         academic_year: academicYear,
         class_level: classLevel || undefined,
         stream: stream || undefined,
+        confirm_duplicate: confirmDuplicate || undefined,
       },
       { onSuccess: onDone },
     );
   }
 
-  const streamsForClass = (streams ?? []).filter((s) => s.class_level === classLevel);
+  // Streams belong to a class in one academic year, so the choices follow both.
+  const streamsForClass = (streams ?? []).filter((s) => s.class_level === classLevel && (!academicYear || (s as { academic_year?: string }).academic_year === academicYear));
 
   return (
     <Card>
@@ -124,7 +129,7 @@ function AdmitPupilForm({ onDone }: { onDone: () => void }) {
           label="Academic year"
           id="admit-year"
           value={academicYear}
-          onChange={setAcademicYear}
+          onChange={(v) => { setAcademicYear(v); setStream(""); }}
           placeholder="Choose…"
           required
           options={(years ?? []).map((y) => ({ value: y.id, label: y.name }))}
@@ -139,12 +144,13 @@ function AdmitPupilForm({ onDone }: { onDone: () => void }) {
         />
         {streamsForClass.length > 0 && (
           <SelectField
-            label="Stream (optional)"
+            label="Stream"
             id="admit-stream"
             value={stream}
             onChange={setStream}
-            placeholder="No stream"
-            options={streamsForClass.map((s) => ({ value: s.id, label: s.name }))}
+            placeholder="Choose a stream…"
+            required
+            options={streamsForClass.map((s) => ({ value: s.id, label: s.label }))}
           />
         )}
         <div className="col-span-2 md:col-span-3 flex items-center gap-3">
@@ -157,6 +163,11 @@ function AdmitPupilForm({ onDone }: { onDone: () => void }) {
                 ? String((admitPupil.error as { detail: unknown }).detail)
                 : "Could not admit this pupil — check the details."}
             </span>
+          )}
+          {dupes.length > 0 && (
+            <Button variant="secondary" type="button" onClick={(e) => handleSubmit(e as unknown as FormEvent, true)}>
+              Different child — admit anyway
+            </Button>
           )}
         </div>
       </form>
