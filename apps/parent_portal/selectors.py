@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import datetime
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from apps.academics_structure.models import Term
 from apps.assessments.models import ReportCard, TermResult
@@ -47,9 +47,7 @@ def class_label(enrollment: Enrollment | None) -> str:
     if enrollment is None:
         return ""
     if enrollment.stream_id:
-        cls, stream = enrollment.stream.class_level.name, enrollment.stream.name
-        # Schools name streams both ways ("Blue" and "P5 Blue"); don't print the class twice.
-        return stream if stream.lower().startswith(cls.lower()) else f"{cls} {stream}"
+        return enrollment.stream.label
     return enrollment.class_level.name if enrollment.class_level_id else ""
 
 
@@ -161,10 +159,11 @@ def _results(pupil: Pupil) -> list[dict]:
 
 def _timetable(enrollment: Enrollment | None) -> list[dict]:
     term = Term.objects.filter(is_current=True).first()
-    if not (enrollment and enrollment.stream_id and term):
+    if not (enrollment and (enrollment.stream_id or enrollment.class_level_id) and term):
         return []
+    mine = Q(stream_id=enrollment.stream_id) if enrollment.stream_id else Q(class_level_id=enrollment.class_level_id, stream__isnull=True)
     slots = (
-        TimetableSlot.objects.filter(stream_id=enrollment.stream_id, term=term)
+        TimetableSlot.objects.filter(mine, term=term)
         .select_related("subject", "staff")
         .order_by("day_of_week", "period_number")
     )

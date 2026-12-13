@@ -108,7 +108,7 @@ def build(*, view: str, scope: str, term: Term, pupil=None, stream: Stream | Non
 
     header, rows = reports_render.display_grid(table)
     table["grid"] = {"header": header, "rows": rows}
-    table["notes"] = [n for n in (reports_render.method_note(table), reports_render.pending_note(table)) if n]
+    table["notes"] = [n for n in (reports_render.grade_note(table), reports_render.method_note(table), reports_render.pending_note(table)) if n]
     return table
 
 
@@ -230,7 +230,9 @@ def _build_term(table, data, per_pupil, pupils, term, scope_ids, scheme_snap, le
                 value, earned, assessed, normalised = iv["value"], iv["earned"], iv["weight_assessed"], iv["value"]
             cells[s.name] = {"set_cells": [_cell(c) for c in shown], "value": _f(value), "earned": _f(earned), "weight_assessed": _f(assessed),
                              "total_weight": _f(bd["total_weight"] if final else iv["weight_in_scope"]) if bd["weighted"] else None,
-                             "normalised": _f(normalised), "grade": bd["grade"] if final else "", "subject_position": bd["subject_position"] if final else None,
+                             # An interim report still shows a grade: the grade of the result so far, from the same grading scale the final
+                             # grade uses. It is provisional and may change as the remaining sets are completed.
+                             "normalised": _f(normalised), "grade": bd["grade"] if final else _grade(data, p, sub_id, value), "subject_position": bd["subject_position"] if final else None,
                              "weighted": bd["weighted"], "method": bd["scheme"]["method"], "missing": sum(c["missing_marks"] for c in bd["components"])}
             finals.append(_f(value))
         rows.append({"pupil": str(p.id), "admission_number": p.admission_number, "name": p.full_name, "class_name": level, "stream": stream_name, "cells": cells,

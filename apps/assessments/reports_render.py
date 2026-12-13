@@ -60,6 +60,13 @@ def method_note(table: dict) -> str:
     return f"Result scheme: {s['name']}. Final result = the average of the best {s['best_n']} sets' percentages. It is not a total of weighted contributions. {rule}"
 
 
+def grade_note(table: dict) -> str:
+    """On an interim report the grade is worked out from the result so far, so say that it can still change."""
+    if table["view"] == "term" and table["status"] == "INTERIM" and table["fields"].get("grade"):
+        return "Grades on this interim report are worked out from the result so far, with the same grading scale as the final grades. They may change when the remaining sets are completed."
+    return ""
+
+
 def pending_note(table: dict) -> str:
     if not table.get("pending"):
         return ""
@@ -197,7 +204,7 @@ def build_pdf(*, school, table: dict, sample: bool = False) -> bytes:
         if summary.get("class_position"):
             bits.append(("Class position", str(summary["class_position"])))
         story.append(pdf.key_value_grid(bits + [(k.replace("_", " ").title(), str(v)) for k, v in (table.get("extras") or {}).items() if k in ("attendance", "conduct") and v not in (None, "")], cols=3))
-    for note in (method_note(table), pending_note(table)):
+    for note in (grade_note(table), method_note(table), pending_note(table)):
         if note:
             story += [Spacer(1, 4), Paragraph(pdf.esc(note), pdf.SMALL)]
     extras = table.get("extras") or {}
@@ -286,7 +293,7 @@ def build_xlsx(*, school, table: dict) -> bytes:
         c.fill = PatternFill("solid", fgColor="E8EEF0")
     for r in rows:
         ws.append(r)
-    for note in (method_note(table), pending_note(table)):
+    for note in (grade_note(table), method_note(table), pending_note(table)):
         if note:
             ws.append([])
             ws.append([note])
