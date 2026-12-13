@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.transport",
     "apps.library",
     "apps.inventory",
+    "apps.approvals", 
 ]
 
 MIDDLEWARE = [
